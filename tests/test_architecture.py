@@ -37,6 +37,8 @@ def _layer(rel: str) -> str | None:
         return "http"
     if top == "services":
         return "service"
+    if top == "worker":
+        return "worker"
     if top == "ai":
         return "ai"
     if top == "repositories" and len(parts) == 2 and parts[1] in {"memory.py", "factory.py"}:
@@ -161,6 +163,22 @@ def _violations_for_source(source: str, rel: str) -> list[str]:
                 found.append(f"{rel}:{lineno}: Service imports concrete repository ({mod})")
             if any(_is(mod, d) for d in SQL_DRIVERS):
                 found.append(f"{rel}:{lineno}: Service imports SQL driver ({mod})")
+        if layer == "worker":
+            if _is(mod, "fastapi") or _is(mod, "starlette"):
+                found.append(f"{rel}:{lineno}: Worker imports web framework ({mod})")
+            if _is(mod, "app.api") or _is(mod, "app.presenters"):
+                found.append(f"{rel}:{lineno}: Worker imports HTTP/presenters ({mod})")
+            if _is(mod, "app.repositories.factory"):
+                allowed = {"Repository"}
+                bad = [n for n in names if n not in allowed]
+                if bad:
+                    found.append(
+                        f"{rel}:{lineno}: Worker imports forbidden name(s) {bad} from app.repositories.factory"
+                    )
+            elif _is(mod, "app.repositories.memory") or _is(mod, "app.repositories"):
+                found.append(f"{rel}:{lineno}: Worker imports repository directly ({mod})")
+            if any(_is(mod, d) for d in SQL_DRIVERS):
+                found.append(f"{rel}:{lineno}: Worker imports SQL driver ({mod})")
         if layer == "repository":
             if _is(mod, "app.services") or _is(mod, "app.api"):
                 found.append(f"{rel}:{lineno}: Repository imports service/api ({mod})")

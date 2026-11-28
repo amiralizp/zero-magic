@@ -232,7 +232,9 @@ class InMemoryRepository:
                 raise RepositoryIntegrityError(
                     f"unknown actor for assignee_id: {actor_id!r}"
                 )
-            if current.stage is not Stage.READY or current.assignee_id is not None:
+            if current.stage is not Stage.READY or (
+                current.assignee_id is not None and current.assignee_id != actor_id
+            ):
                 return None
             updated = replace(
                 current,

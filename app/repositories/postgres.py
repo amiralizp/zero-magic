@@ -418,7 +418,7 @@ class PostgresRepository:
                 text(
                     "UPDATE cards SET stage = :stage, assignee_id = :actor_id, "
                     "built_by = :actor_id, updated_at = :updated_at, version = version + 1 "
-                    "WHERE id = :card_id AND stage = :ready_stage AND assignee_id IS NULL "
+                    "WHERE id = :card_id AND stage = :ready_stage AND (assignee_id IS NULL OR assignee_id = :actor_id) "
                     "RETURNING id, title, goal, acceptance_criteria, out_of_scope, stage, "
                     "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on"
                 ),

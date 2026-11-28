@@ -286,7 +286,7 @@ def claim_card(store: Repository, actor: Actor, card_id: str) -> CardRecord:
             "Only Ready cards can be claimed.",
             details={"stage": card.stage.value},
         )
-    if card.assignee_id is not None:
+    if card.assignee_id is not None and card.assignee_id != actor.id:
         raise AppError(
             409,
             "card_already_claimed",
