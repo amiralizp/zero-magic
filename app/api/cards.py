@@ -129,3 +129,18 @@ async def transition_card(
 ) -> CardRead:
     record = card_service.transition_card(store, actor, card_id, payload)
     return card_to_read(store, record)
+
+
+@router.post(
+    "/cards/{card_id}/claim",
+    response_model=CardRead,
+    responses=_ERRORS,
+    summary="Atomically claim a Ready card",
+)
+async def claim_card(
+    card_id: str,
+    actor: Annotated[Actor, Depends(require_actor)],
+    store: Annotated[Repository, Depends(get_store)],
+) -> CardRead:
+    record = card_service.claim_card(store, actor, card_id)
+    return card_to_read(store, record)

@@ -16,10 +16,10 @@ def _script_dir() -> ScriptDirectory:
     return ScriptDirectory.from_config(cfg)
 
 
-def test_two_revisions_in_order_with_single_head():
+def test_revisions_in_order_with_single_head():
     sd = _script_dir()
     revisions = list(sd.walk_revisions())
-    assert len(revisions) == 2
+    assert len(revisions) == 3
     heads = sd.get_heads()
     assert len(heads) == 1
 
@@ -27,13 +27,19 @@ def test_two_revisions_in_order_with_single_head():
 def test_revision_chain():
     sd = _script_dir()
     revs = {r.revision: r for r in sd.walk_revisions()}
-    # first revision has no down_revision
     first = [r for r in revs.values() if r.down_revision is None]
     assert len(first) == 1
-    first_rev = first[0]
-    # second revision points to first
-    second = [r for r in revs.values() if r.down_revision == first_rev.revision]
-    assert len(second) == 1
+    current = first[0].revision
+    seen = {current}
+    while True:
+        nxt = [r for r in revs.values() if r.down_revision == current]
+        if not nxt:
+            break
+        assert len(nxt) == 1
+        current = nxt[0].revision
+        assert current not in seen
+        seen.add(current)
+    assert seen == set(revs.keys())
 
 
 def test_no_literal_password_or_url_in_migration_files():
@@ -42,6 +48,7 @@ def test_no_literal_password_or_url_in_migration_files():
         ROOT / "migrations" / "env.py",
         ROOT / "migrations" / "versions" / "b7abf173e687_initial_schema.py",
         ROOT / "migrations" / "versions" / "d007f827e746_add_users_table.py",
+        ROOT / "migrations" / "versions" / "e3b1c9d2f4a6_s24_db_redesign_constraints.py",
     ]
     for f in files:
         text = f.read_text(encoding="utf-8")

@@ -411,6 +411,38 @@ class PostgresRepository:
             raise RepositoryNotFoundError(f"card {card_id!r} does not exist")
         return record
 
+    def claim_card(self, card_id: str, *, actor_id: str) -> CardRecord | None:
+        now = _utcnow()
+        with self._conn() as conn:
+            row = conn.execute(
+                text(
+                    "UPDATE cards SET stage = :stage, assignee_id = :actor_id, "
+                    "built_by = :actor_id, updated_at = :updated_at, version = version + 1 "
+                    "WHERE id = :card_id AND stage = :ready_stage AND assignee_id IS NULL "
+                    "RETURNING id, title, goal, acceptance_criteria, out_of_scope, stage, "
+                    "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on"
+                ),
+                {
+                    "stage": Stage.BUILDING.value,
+                    "actor_id": actor_id,
+                    "updated_at": now,
+                    "card_id": card_id,
+                    "ready_stage": Stage.READY.value,
+                },
+            ).fetchone()
+            if row is not None:
+                conn.commit()
+                self.audit("card.claimed", card_id, actor_id)
+                return self._card(row)
+
+            exists = conn.execute(
+                text("SELECT 1 FROM cards WHERE id = :card_id"),
+                {"card_id": card_id},
+            ).fetchone()
+        if exists is None:
+            raise RepositoryNotFoundError(f"card {card_id!r} does not exist")
+        return None
+
     def delete_card(self, card_id: str) -> CardRecord | None:
         record = self.get_card(card_id)
         if record is None:

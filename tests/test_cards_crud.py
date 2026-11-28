@@ -156,6 +156,26 @@ def test_card_rejects_huge_acceptance_criterion_on_create_and_update(client):
     assert updated.json()["error"]["code"] == "invalid_payload"
 
 
+def test_claim_ready_card_is_atomic(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    card = create_card(client)
+    move(client, card["id"], "ready")
+    card_id = card["id"]
+
+    def claim(actor):
+        return client.post(f"/api/v1/cards/{card_id}/claim", headers=headers(actor))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(claim, [AGENT, "agent:planner"]))
+
+    statuses = sorted(r.status_code for r in results)
+    assert statuses == [200, 409]
+    ok = [r for r in results if r.status_code == 200][0].json()
+    assert ok["assignee"]["id"] in {AGENT, "agent:planner"}
+    assert ok["stage"] in {"ready", "building"}
+
+
 def test_invisible_only_text_is_rejected_and_persian_half_space_preserved(client):
     invisible = "\u200b\u200c\u200d\u2060\ufeff\u3164\u115f\u1160\u180e"
 

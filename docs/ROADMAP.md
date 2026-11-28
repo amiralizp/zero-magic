@@ -236,6 +236,7 @@
 - [x] S21 chat writes need human confirmation; chat limits (Z-1, Z-2)
 - [x] S22 review fixes Z-7, Z-8, Z-9
 - [x] S23 close review gaps Z-3, Z-7, Z-11, Z-12
+- [x] S24 db redesign: models, constraints, migration, atomic claim
 
 ## OpenCode practice status (honest record)
 
