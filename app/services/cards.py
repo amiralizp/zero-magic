@@ -115,6 +115,14 @@ def update_spec(
             details={"stage": card.stage.value},
         )
     changes = payload.model_dump(exclude_none=True)
+    expected_version = changes.pop("expected_version", None)
+    if expected_version is not None and expected_version != card.version:
+        raise AppError(
+            409,
+            "version_conflict",
+            "The card version does not match the expected version.",
+            details={"expected": expected_version, "actual": card.version},
+        )
     return store.update_card(card_id, actor_id=actor.id, **changes)
 
 

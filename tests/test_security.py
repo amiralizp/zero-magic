@@ -362,3 +362,29 @@ def test_public_routes_stay_public(
 ) -> None:
     response = security_client.request(method, path, **kwargs)
     assert response.status_code != 401, response.text
+
+
+def test_production_hides_docs_and_sets_security_headers():
+    client = make_client(environment="production")
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+    resp = client.get("/console")
+    assert resp.status_code == 200
+    assert resp.headers.get("x-content-type-options") == "nosniff"
+    assert resp.headers.get("x-frame-options") == "DENY"
+    assert resp.headers.get("referrer-policy") == "no-referrer"
+    assert "content-security-policy" in {k.lower() for k in resp.headers}
+
+
+def test_no_unverified_external_cdn_assets_in_web_pages():
+    import re
+    client = make_client()
+    for path in ("/console", "/chat"):
+        html = client.get(path).text
+        tags = re.findall(r"<(?:script|link)\b[^>]+>", html, flags=re.I)
+        for tag in tags:
+            if re.search(r"(?:src|href)=['\"]https?://", tag, flags=re.I):
+                assert re.search(r"\bintegrity=['\"][^'\"]+['\"]", tag, flags=re.I), (
+                    f"{path} has unverified external asset: {tag}"
+                )

@@ -46,6 +46,7 @@ def create_app(
         fallback=settings.fallback_model,
     )
 
+    docs_enabled = settings.environment in {"local", "development"}
     app = FastAPI(
         title=settings.app_name,
         version=settings.api_version,
@@ -53,6 +54,9 @@ def create_app(
             "The agentic development funnel, weeks 1-3: cards, comments, "
             "assignment, the stage machine, and PRD-to-cards breakdown with evals."
         ),
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
     app.state.settings = settings
     app.state.store = store
@@ -97,13 +101,19 @@ def create_app(
         return response
 
     @app.middleware("http")
-    async def fresh_console(request: Request, call_next):  # type: ignore[no-untyped-def]
-        """The console is edited in place; a stale cached script hides fixes."""
-
+    async def web_security_headers(request: Request, call_next):  # type: ignore[no-untyped-def]
         response = await call_next(request)
         path = request.url.path
-        if path in {"/console", "/chat"} or path.startswith("/console/assets/") or path.startswith("/chat/assets/"):
+        is_web = path in {"/console", "/chat"} or path.startswith("/console/assets/") or path.startswith("/chat/assets/")
+        if is_web:
             response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["X-Frame-Options"] = "DENY"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                "font-src 'self' data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+            )
         return response
 
     app.include_router(meta.router)

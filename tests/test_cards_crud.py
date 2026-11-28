@@ -136,6 +136,26 @@ def test_card_item_length_limits(client):
     assert body["out_of_scope"] == [ok_scope]
 
 
+def test_card_rejects_huge_acceptance_criterion_on_create_and_update(client):
+    huge = "x" * (2 * 1024 * 1024)
+    created = client.post(
+        "/api/v1/cards",
+        headers=headers(HUMAN),
+        json=card_payload(acceptance_criteria=[huge]),
+    )
+    assert created.status_code == 422
+    assert created.json()["error"]["code"] == "invalid_payload"
+
+    card = client.post("/api/v1/cards", headers=headers(HUMAN), json=card_payload()).json()
+    updated = client.patch(
+        f"/api/v1/cards/{card['id']}",
+        headers=headers(HUMAN),
+        json={"acceptance_criteria": [huge]},
+    )
+    assert updated.status_code == 422
+    assert updated.json()["error"]["code"] == "invalid_payload"
+
+
 def test_invisible_only_text_is_rejected_and_persian_half_space_preserved(client):
     invisible = "\u200b\u200c\u200d\u2060\ufeff\u3164\u115f\u1160\u180e"
 
@@ -254,6 +274,26 @@ def test_patch_edits_a_spec_and_bumps_version(client):
     assert body["title"] == "Add threaded comments"
     assert body["version"] == 2
     assert body["goal"] == card["goal"]
+
+
+def test_patch_rejects_stale_expected_version(client):
+    card = create_card(client)
+    card_id = card["id"]
+    first = client.patch(
+        f"/api/v1/cards/{card_id}",
+        headers=headers(HUMAN),
+        json={"title": "Updated by A", "expected_version": 1},
+    )
+    assert first.status_code == 200
+    assert first.json()["version"] == 2
+
+    stale = client.patch(
+        f"/api/v1/cards/{card_id}",
+        headers=headers(HUMAN),
+        json={"title": "Updated by B", "expected_version": 1},
+    )
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "version_conflict"
 
 
 def test_patch_is_locked_once_the_card_leaves_spec(client):
