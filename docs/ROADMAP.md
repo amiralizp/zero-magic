@@ -238,6 +238,7 @@
 - [x] S23 close review gaps Z-3, Z-7, Z-11, Z-12
 - [x] S24 db redesign: models, constraints, migration, atomic claim
 - [x] S25 structured audit logging with JWT jti (A09)
+- [x] S26 Vue 3 + TS frontend rebuild (PrimeVue 4, Tailwind 4, Pinia, hey-api client)
 
 ## OpenCode practice status (honest record)
 
