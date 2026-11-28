@@ -23,6 +23,7 @@ from .config import Settings
 from .repositories.factory import Repository, build_repository
 from .errors import install_error_handlers
 from .rate_limit import SlidingWindowLimiter
+from .services import audit as audit_svc
 from .services.chat_proposals import UsedProposalStore
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -98,6 +99,15 @@ def create_app(
         request_id = incoming[:64] if incoming else uuid.uuid4().hex[:12]
         response = await call_next(request)
         response.headers["X-Request-Id"] = request_id
+        if response.status_code == 429:
+            audit_svc.emit(
+                actor_id=getattr(request.state, "actor_id", None),
+                token_id=getattr(request.state, "token_id", None),
+                action="rate_limited",
+                resource_type="http",
+                resource_id=request.url.path,
+                after={"status": 429},
+            )
         return response
 
     @app.middleware("http")

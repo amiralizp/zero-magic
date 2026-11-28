@@ -8,6 +8,7 @@ from ..domain_errors import AppError
 from ..schemas.actors import Actor, ActorRole
 from ..schemas.cards import CardCreate, CardUpdate, Stage, TransitionRequest
 from ..records import CardRecord, CommentRecord, PRDRecord
+from . import audit as audit_svc
 
 # The funnel's legal edges. Everything else is a 409, not a silent correction.
 ALLOWED_TRANSITIONS: dict[Stage, frozenset[Stage]] = {
@@ -92,7 +93,7 @@ def create_card(
 ) -> CardRecord:
     _require_human(actor, "create a card")
     _ensure_assignee(store, payload.assignee_id)
-    return store.create_card(
+    record = store.create_card(
         title=payload.title,
         goal=payload.goal,
         acceptance_criteria=payload.acceptance_criteria,
@@ -100,6 +101,13 @@ def create_card(
         created_by=actor.id,
         assignee_id=payload.assignee_id,
     )
+    audit_svc.emit(
+        action="card.created",
+        resource_type="card",
+        resource_id=record.id,
+        after={"stage": record.stage.value, "title": record.title},
+    )
+    return record
 
 
 def update_spec(
@@ -123,14 +131,29 @@ def update_spec(
             "The card version does not match the expected version.",
             details={"expected": expected_version, "actual": card.version},
         )
-    return store.update_card(card_id, actor_id=actor.id, **changes)
+    before = {"title": card.title, "goal": card.goal, "stage": card.stage.value}
+    updated = store.update_card(card_id, actor_id=actor.id, **changes)
+    audit_svc.emit(
+        action="card.updated",
+        resource_type="card",
+        resource_id=card_id,
+        before=before,
+        after={"title": updated.title, "goal": updated.goal, "stage": updated.stage.value},
+    )
+    return updated
 
 
 def delete_card(store: Repository, actor: Actor, card_id: str) -> None:
     _require_human(actor, "delete a card")
-    _card_or_404(store, card_id)
+    card = _card_or_404(store, card_id)
     store.delete_card(card_id)
     store.audit("card.deleted", card_id, actor.id)
+    audit_svc.emit(
+        action="card.deleted",
+        resource_type="card",
+        resource_id=card_id,
+        before={"stage": card.stage.value, "title": card.title},
+    )
 
 
 def transition_card(
@@ -215,6 +238,13 @@ def transition_card(
             "assignee_id": updated.assignee_id,
         },
     )
+    audit_svc.emit(
+        action="card.transitioned",
+        resource_type="card",
+        resource_id=card_id,
+        before={"stage": card.stage.value},
+        after={"stage": target.value, "assignee_id": updated.assignee_id},
+    )
     return updated
 
 
@@ -236,6 +266,13 @@ def assign_card(
         card_id,
         actor.id,
         {"from": card.assignee_id, "to": assignee_id},
+    )
+    audit_svc.emit(
+        action="card.assigned",
+        resource_type="card",
+        resource_id=card_id,
+        before={"assignee_id": card.assignee_id},
+        after={"assignee_id": assignee_id},
     )
     return updated
 
@@ -263,6 +300,13 @@ def claim_card(store: Repository, actor: Actor, card_id: str) -> CardRecord:
             "card_already_claimed",
             "This card has already been claimed.",
         )
+    audit_svc.emit(
+        action="card.claimed",
+        resource_type="card",
+        resource_id=card_id,
+        before={"stage": card.stage.value, "assignee_id": card.assignee_id},
+        after={"stage": claimed.stage.value, "assignee_id": claimed.assignee_id},
+    )
     return claimed
 
 
@@ -270,7 +314,14 @@ def add_comment(
     store: Repository, actor: Actor, card_id: str, body: str
 ) -> CommentRecord:
     _card_or_404(store, card_id)
-    return store.create_comment(card_id=card_id, author_id=actor.id, body=body)
+    record = store.create_comment(card_id=card_id, author_id=actor.id, body=body)
+    audit_svc.emit(
+        action="comment.created",
+        resource_type="comment",
+        resource_id=record.id,
+        after={"card_id": card_id},
+    )
+    return record
 
 
 def list_comments(store: Repository, card_id: str) -> list[CommentRecord]:
@@ -289,7 +340,14 @@ def create_prd(
             f"PRD body exceeds the {settings.max_prd_chars} character limit.",
             details={"length": len(body), "limit": settings.max_prd_chars},
         )
-    return store.create_prd(title=title, body=body, created_by=actor.id)
+    record = store.create_prd(title=title, body=body, created_by=actor.id)
+    audit_svc.emit(
+        action="prd.created",
+        resource_type="prd",
+        resource_id=record.id,
+        after={"title": record.title},
+    )
+    return record
 
 
 def get_prd_or_404(store: Repository, prd_id: str) -> PRDRecord:

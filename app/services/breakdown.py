@@ -29,6 +29,7 @@ from ..schemas.prds import (
     Usage,
 )
 from ..repositories.factory import Repository
+from . import audit as audit_svc
 from .cards import get_prd_or_404
 
 _OUTPUT_INJECTION_MARKERS = (
@@ -225,7 +226,7 @@ class BreakdownService:
             warnings.append(f"model_attempts:{attempts}")
         warnings = list(dict.fromkeys(warnings))
 
-        return BreakdownResult(
+        result = BreakdownResult(
             prd_id=prd.id,
             cards=created,
             model_used=winner_name,
@@ -244,3 +245,11 @@ class BreakdownService:
             duration_ms=max(0, int((time.perf_counter() - started) * 1000)),
             warnings=warnings,
         )
+        audit_svc.emit(
+            actor_id=actor.id,
+            action="prd.breakdown",
+            resource_type="prd",
+            resource_id=prd.id,
+            after={"card_count": len(created), "model_used": winner_name},
+        )
+        return result

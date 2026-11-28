@@ -14,6 +14,7 @@ list on decode, so HS256 is hard-coded here and never taken from the token.
 from __future__ import annotations
 
 import secrets
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -27,6 +28,7 @@ from ..domain_errors import AppError
 from ..records import UserRecord
 from ..repositories.factory import Repository
 from ..schemas.actors import ActorRole
+from . import audit as audit_svc
 
 ALGORITHM = "HS256"
 ISSUER = "gantry"
@@ -49,6 +51,7 @@ class TokenIdentity:
     actor_id: str
     username: str
     role: ActorRole
+    jti: str | None = None
 
 
 def _require_secret(secret: str) -> None:
@@ -97,6 +100,7 @@ def issue_token(
         "sub": actor_id,
         "username": username,
         "role": role.value,
+        "jti": str(uuid.uuid4()),
         "iat": int(now.timestamp()),
         "nbf": int(now.timestamp()),
         "exp": int((now + timedelta(seconds=ttl_seconds)).timestamp()),
@@ -126,6 +130,7 @@ def decode_token(token: str, secret: str) -> TokenIdentity:
     actor_id = claims.get("sub")
     username = claims.get("username")
     role_value = claims.get("role")
+    jti = claims.get("jti")
     if (
         not isinstance(actor_id, str)
         or not actor_id
@@ -148,7 +153,12 @@ def decode_token(token: str, secret: str) -> TokenIdentity:
             message="The token has an unknown role.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
-    return TokenIdentity(actor_id=actor_id, username=username, role=role)
+    return TokenIdentity(
+        actor_id=actor_id,
+        username=username,
+        role=role,
+        jti=jti if isinstance(jti, str) and jti else None,
+    )
 
 
 def authenticate(
@@ -182,19 +192,36 @@ def authenticate(
             None,
             {"reason": "invalid_credentials"},
         )
+        audit_svc.emit(
+            actor_id=None,
+            token_id=None,
+            action="auth.login_failed",
+            resource_type="auth",
+            resource_id=username,
+            after={"reason": "invalid_credentials"},
+        )
         raise AppError(
             status_code=401,
             code="invalid_credentials",
             message="Invalid username or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return issue_token(
+    token = issue_token(
         actor_id=user.actor_id,
         username=user.username,
         role=user.role,
         secret=secret,
         ttl_seconds=ttl_seconds,
     )
+    claims = jwt.decode(token, options={"verify_signature": False})
+    audit_svc.emit(
+        actor_id=user.actor_id,
+        token_id=claims.get("jti") if isinstance(claims.get("jti"), str) else None,
+        action="auth.login_succeeded",
+        resource_type="auth",
+        resource_id=user.actor_id,
+    )
+    return token
 
 
 def bootstrap_users(

@@ -18,6 +18,7 @@ from ..errors import AppError
 from ..rate_limit import SlidingWindowLimiter
 from ..repositories.factory import Repository
 from ..schemas.actors import Actor, ActorRole
+from ..services import audit as audit_svc
 from ..services.auth import TokenIdentity, decode_token
 from ..services.breakdown import BreakdownService
 
@@ -54,7 +55,7 @@ def get_chat_proposals(request: Request):
     return request.app.state.chat_proposals
 
 
-def get_token_identity(request: Request) -> TokenIdentity:
+async def get_token_identity(request: Request) -> TokenIdentity:
     """Verify the Authorization header and return the claimed identity."""
 
     header = request.headers.get("Authorization")
@@ -74,10 +75,15 @@ def get_token_identity(request: Request) -> TokenIdentity:
             headers={"WWW-Authenticate": "Bearer"},
         )
     settings = get_settings(request)
-    return decode_token(token.strip(), settings.jwt_secret)
+    identity = decode_token(token.strip(), settings.jwt_secret)
+    request.state.token_id = identity.jti
+    request.state.actor_id = identity.actor_id
+    audit_svc.current_token_id.set(identity.jti)
+    audit_svc.current_actor_id.set(identity.actor_id)
+    return identity
 
 
-def require_actor(
+async def require_actor(
     identity: Annotated[TokenIdentity, Depends(get_token_identity)],
     store: Annotated[Repository, Depends(get_store)],
 ) -> Actor:
@@ -99,6 +105,8 @@ def require_actor(
             "The token's role does not match the actor.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    audit_svc.current_token_id.set(identity.jti)
+    audit_svc.current_actor_id.set(actor.id)
     return actor
 
 
