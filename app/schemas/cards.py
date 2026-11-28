@@ -117,6 +117,7 @@ class CardUpdate(BaseModel):
     out_of_scope: list[str] | None = Field(
         default=None, max_length=MAX_SCOPE_ITEMS
     )
+    expected_version: int | None = Field(default=None, ge=1)
 
     @field_validator("title", "goal")
     @classmethod
