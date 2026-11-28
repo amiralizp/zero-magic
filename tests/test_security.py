@@ -85,6 +85,12 @@ def _put_assignee(client: Any) -> tuple[str, dict[str, Any]]:
     return f"/api/v1/cards/{card['id']}/assignee", {"json": {"assignee_id": HUMAN2}}
 
 
+def _post_claim(client: Any) -> tuple[str, dict[str, Any]]:
+    card = create_card(client)
+    move(client, card["id"], "ready")
+    return f"/api/v1/cards/{card['id']}/claim", {}
+
+
 def _get_prd(client: Any) -> tuple[str, dict[str, Any]]:
     prd = create_prd(client)
     return f"/api/v1/prds/{prd['id']}", {}
@@ -145,6 +151,7 @@ PROTECTED = (
     RouteCase("get-comments", "GET", "/api/v1/cards/{card_id}/comments", _get_comments, 200),
     RouteCase("post-comments", "POST", "/api/v1/cards/{card_id}/comments", _post_comment, 201),
     RouteCase("put-assignee", "PUT", "/api/v1/cards/{card_id}/assignee", _put_assignee, 200, "human_only"),
+    RouteCase("post-claim", "POST", "/api/v1/cards/{card_id}/claim", _post_claim, 200),
     RouteCase(
         "post-prds",
         "POST",

@@ -223,6 +223,29 @@ class InMemoryRepository:
             self.audit("card.updated", card_id, actor_id)
             return updated
 
+    def claim_card(self, card_id: str, *, actor_id: str) -> CardRecord | None:
+        with self._lock:
+            current = self.cards.get(card_id)
+            if current is None:
+                raise RepositoryNotFoundError(f"card {card_id!r} does not exist")
+            if actor_id not in self.actors:
+                raise RepositoryIntegrityError(
+                    f"unknown actor for assignee_id: {actor_id!r}"
+                )
+            if current.stage is not Stage.READY or current.assignee_id is not None:
+                return None
+            updated = replace(
+                current,
+                stage=Stage.BUILDING,
+                assignee_id=actor_id,
+                built_by=actor_id,
+                updated_at=utcnow(),
+                version=current.version + 1,
+            )
+            self.cards[card_id] = updated
+            self.audit("card.claimed", card_id, actor_id)
+            return updated
+
     def delete_card(self, card_id: str) -> CardRecord | None:
         with self._lock:
             record = self.cards.pop(card_id, None)

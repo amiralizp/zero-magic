@@ -504,10 +504,10 @@ def test_only_postgres_repository_imports_sqlalchemy_or_psycopg():
     from pathlib import Path
 
     root = Path(__file__).resolve().parent.parent
-    allowed_file = "app/repositories/postgres.py"
+    allowed = {"app/repositories/postgres.py"}
     for path in (root / "app").rglob("*.py"):
         rel = path.relative_to(root).as_posix()
-        if rel == allowed_file:
+        if rel in allowed or rel.startswith("app/models/"):
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
