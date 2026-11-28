@@ -240,6 +240,7 @@
 - [x] S25 structured audit logging with JWT jti (A09)
 - [x] S26 Vue 3 + TS frontend rebuild (PrimeVue 4, Tailwind 4, Pinia, hey-api client)
 - [x] S27 agent skills (basic-qa, owasp-audit, architecture-check, db-design-check)
+- [x] S28 opencode headless runner (claim ready agent card, opencode run, fail-closed, comments)
 
 ## OpenCode practice status (honest record)
 
