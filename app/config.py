@@ -51,10 +51,19 @@ def load_dotenv(path: str | os.PathLike[str] = ".env") -> None:
     developer should not have to export every variable before ``uvicorn``. Real
     environment variables always win, so deployments and tests are unaffected.
     """
-    try:
-        with open(path, encoding="utf-8") as handle:
-            lines = handle.readlines()
-    except OSError:
+    candidates = [path]
+    repo_env = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    if os.path.abspath(str(path)) != os.path.abspath(repo_env):
+        candidates.append(repo_env)
+    lines = None
+    for candidate in candidates:
+        try:
+            with open(candidate, encoding="utf-8") as handle:
+                lines = handle.readlines()
+            break
+        except OSError:
+            continue
+    if lines is None:
         return
 
     for line in lines:
