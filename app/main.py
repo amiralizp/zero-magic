@@ -7,6 +7,9 @@ exercised without touching environment variables.
 
 from __future__ import annotations
 
+import os
+import secrets
+import sys
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
@@ -16,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .actors import SEED_ACTORS
 from .ai.providers.base import BreakdownProvider
 from .ai.registry import ProviderRegistry, build_providers
 from .api import assignment, auth, cards, comments, meta, prds, chat
@@ -24,6 +28,7 @@ from .repositories.factory import Repository, build_repository
 from .errors import install_error_handlers
 from .rate_limit import SlidingWindowLimiter
 from .services import audit as audit_svc
+from .services.auth import bootstrap_users
 from .services.chat_proposals import UsedProposalStore
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -37,6 +42,23 @@ def create_app(
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     store = store or build_repository(settings)
+
+    if (
+        settings.environment in {"local", "development"}
+        and not settings.database_url.strip()
+        and "pytest" not in sys.modules
+        and not os.environ.get("PYTEST_CURRENT_TEST")
+    ):
+        passwords = {actor.id: secrets.token_urlsafe(24) for actor in SEED_ACTORS}
+        created = bootstrap_users(store, passwords=passwords)
+        if created:
+            credentials_path = Path("gantry-credentials.txt")
+            lines = ["username\tpassword\trole\tactor_id"]
+            for user in created:
+                lines.append(
+                    f"{user.username}\t{passwords[user.actor_id]}\t{user.role.value}\t{user.actor_id}"
+                )
+            credentials_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     providers = build_providers(settings)
     if provider_overrides:
