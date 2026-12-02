@@ -5,8 +5,10 @@ import {
   getCardApiV1CardsCardIdGet,
   transitionCardApiV1CardsCardIdTransitionPost,
   createCardApiV1CardsPost,
+  updateCardApiV1CardsCardIdPatch,
+  setAssigneeApiV1CardsCardIdAssigneePut,
 } from '@/client/sdk.gen'
-import type { CardRead, CardCreate, Stage } from '@/client/types.gen'
+import type { CardRead, CardCreate, CardUpdate, Stage } from '@/client/types.gen'
 
 export const useCardsStore = defineStore('cards', () => {
   const items = ref<CardRead[]>([])
@@ -51,35 +53,31 @@ export const useCardsStore = defineStore('cards', () => {
     currentLoading.value = true
     currentError.value = null
     try {
-      const { data, error: err } = await getCardApiV1CardsCardIdGet({
-        path: { card_id: cardId },
-      })
+      const { data, error: err } = await getCardApiV1CardsCardIdGet({ path: { card_id: cardId } })
       if (err || !data) {
         currentError.value = 'بارگذاری کارت ناموفق بود.'
         current.value = null
-        return null
+        return
       }
       current.value = data
-      return data
+      const idx = items.value.findIndex((c) => c.id === data.id)
+      if (idx >= 0) items.value[idx] = data
     } catch {
       currentError.value = 'خطا در ارتباط با سرور.'
       current.value = null
-      return null
     } finally {
       currentLoading.value = false
     }
   }
 
-  async function transitionCard(cardId: string, toStage: Stage) {
+  async function transitionCard(cardId: string, targetStage: Stage) {
     saving.value = true
     try {
       const { data, error: err, response } = await transitionCardApiV1CardsCardIdTransitionPost({
         path: { card_id: cardId },
-        body: { to_stage: toStage },
+        body: { to_stage: targetStage },
       })
-      if (err || !data) {
-        return { ok: false as const, status: response?.status ?? 0, error: err }
-      }
+      if (err || !data) return { ok: false as const, status: response?.status ?? 0, error: err }
       items.value = items.value.map((c) => (c.id === data.id ? data : c))
       if (current.value?.id === data.id) current.value = data
       return { ok: true as const, data }
@@ -105,9 +103,45 @@ export const useCardsStore = defineStore('cards', () => {
     }
   }
 
+  async function updateCard(cardId: string, payload: CardUpdate) {
+    saving.value = true
+    try {
+      const { data, error: err, response } = await updateCardApiV1CardsCardIdPatch({
+        path: { card_id: cardId },
+        body: payload,
+      })
+      if (err || !data) return { ok: false as const, status: response?.status ?? 0, error: err }
+      items.value = items.value.map((c) => (c.id === data.id ? data : c))
+      if (current.value?.id === data.id) current.value = data
+      return { ok: true as const, data }
+    } catch {
+      return { ok: false as const, status: 0, error: null }
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function setAssignee(cardId: string, assigneeId: string | null) {
+    saving.value = true
+    try {
+      const { data, error: err, response } = await setAssigneeApiV1CardsCardIdAssigneePut({
+        path: { card_id: cardId },
+        body: { assignee_id: assigneeId },
+      })
+      if (err || !data) return { ok: false as const, status: response?.status ?? 0, error: err }
+      items.value = items.value.map((c) => (c.id === data.id ? data : c))
+      if (current.value?.id === data.id) current.value = data
+      return { ok: true as const, data }
+    } catch {
+      return { ok: false as const, status: 0, error: null }
+    } finally {
+      saving.value = false
+    }
+  }
+
   return {
     items, total, loading, error,
     current, currentLoading, currentError, saving,
-    fetchCards, fetchCard, transitionCard, createCard,
+    fetchCards, fetchCard, transitionCard, createCard, updateCard, setAssignee,
   }
 })

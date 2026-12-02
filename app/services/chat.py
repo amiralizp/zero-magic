@@ -9,6 +9,9 @@ FastAPI, Starlette or httpx (ADR 0007).
 from __future__ import annotations
 
 from ..config import Settings
+import json
+import re
+
 from ..domain_errors import AppError
 
 
@@ -37,27 +40,63 @@ def blocked_hint(settings: Settings) -> str:
     )
 
 
-def upstream_hint(settings: Settings, status: int) -> str | None:
+def _safe_upstream_detail(detail: str | None) -> str | None:
+    if not detail:
+        return None
+    raw = detail.strip()
+    if not raw:
+        return None
+    msg = None
+    try:
+        payload = json.loads(raw)
+        if isinstance(payload, dict):
+            err = payload.get("error")
+            if isinstance(err, dict):
+                m = err.get("message")
+                if isinstance(m, str) and m.strip():
+                    msg = m.strip()
+            if msg is None:
+                m = payload.get("message")
+                if isinstance(m, str) and m.strip():
+                    msg = m.strip()
+    except Exception:
+        pass
+    if msg is None:
+        # Don't leak arbitrary/unparsed upstream bodies; only surface structured messages.
+        return None
+    msg = re.sub(r"oc_sk_[A-Za-z0-9_\-]+", "oc_sk_<redacted>", msg)
+    msg = re.sub(r"Bearer\s+\S+", "Bearer <redacted>", msg, flags=re.I)
+    msg = re.sub(r"sk-[A-Za-z0-9_\-]+", "sk-<redacted>", msg)
+    msg = " ".join(msg.split())
+    return msg[:300]
+
+
+def upstream_hint(settings: Settings, status: int, detail: str | None = None) -> str | None:
     """Return a user-facing hint for a known upstream status, else None."""
+    safe_detail = _safe_upstream_detail(detail)
     if status == 401:
         return (
             f"{settings.chat_provider} rejected the API key. Check CHAT_API_KEY in .env "
             "and restart the server."
         )
     if status == 403:
-        return (
+        base = (
             f"{settings.chat_provider} answered 403 Forbidden. That is often a network "
             "block rather than a bad key. Try a VPN, or set HTTPS_PROXY in .env, then "
             "restart the server."
         )
+        return f"{base} Upstream detail: {safe_detail}" if safe_detail else base
     if status == 402:
-        return (
+        base = (
             f"{settings.chat_provider} refused the request because the account has no "
             "remaining balance. Top up the account, then try again."
         )
+        return f"{base} Upstream detail: {safe_detail}" if safe_detail else base
     if status == 429:
-        return (
-            f"{settings.chat_provider} rate-limited this model. "
-            "Free-model quota is separate from a Go subscription; pick a Go model and try again."
-        )
+        base = f"{settings.chat_provider} rate-limited this request (HTTP 429)."
+        if safe_detail:
+            return f"{base} {safe_detail}"
+        return f"{base} Please try again later or check your provider quota."
+    if safe_detail:
+        return f"chat_upstream_error: {settings.chat_provider} upstream request failed. {safe_detail}"
     return None

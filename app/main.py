@@ -106,9 +106,14 @@ def create_app(
     app.state.chat_proposals = UsedProposalStore()
 
     install_error_handlers(app)
+    frontend_origins = {settings.frontend_origin}
+    if "localhost" in settings.frontend_origin:
+        frontend_origins.add(settings.frontend_origin.replace("localhost", "127.0.0.1"))
+    if "127.0.0.1" in settings.frontend_origin:
+        frontend_origins.add(settings.frontend_origin.replace("127.0.0.1", "localhost"))
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[settings.frontend_origin],
+        allow_origins=sorted(frontend_origins),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Accept", "Authorization", "Content-Type", "X-Request-Id"],

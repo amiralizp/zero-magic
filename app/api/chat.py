@@ -64,7 +64,12 @@ async def list_models(
             code="chat_unreachable",
             message=f"Could not reach {settings.chat_provider}: {exc.kind}.",
         ) from exc
-    return {"models": models, "default": settings.chat_model}
+    allowed = set(settings.chat_allowed_models)
+    models = [m for m in models if m in allowed]
+    default = settings.chat_model if settings.chat_model in allowed else (models[0] if models else settings.chat_model)
+    if default not in models:
+        models.insert(0, default)
+    return {"models": models, "default": default}
 
 
 CHAT_MAX_MESSAGES = 30
@@ -227,7 +232,7 @@ async def chat_completions(
                 exc.kind,
             )
             if status is not None:
-                hint = chat_policy.upstream_hint(settings, status)
+                hint = chat_policy.upstream_hint(settings, status, getattr(exc, "detail", None))
                 if hint is not None:
                     yield _error_frame(hint)
                     return

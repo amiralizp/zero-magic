@@ -85,7 +85,10 @@ def test_models_returns_the_provider_list(monkeypatch):
         return ["deepseek-flash", "deepseek-v4-pro"]
 
     monkeypatch.setattr(chat_api.ChatClient, "list_models", fake_list_models)
-    client = helpers.make_client(chat_api_key="test-key")
+    client = helpers.make_client(
+        chat_api_key="test-key",
+        chat_allowed_models=("deepseek-flash", "deepseek-v4-pro"),
+    )
     response = client.get("/api/v1/chat/models")
     assert response.status_code == 200
     assert response.json() == {
