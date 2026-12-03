@@ -83,6 +83,31 @@ if (!(Test-Path (Join-Path $root "frontend\node_modules"))) {
   } finally { Pop-Location }
 }
 
+# Load .env into process env (no secret output) so alembic/app see DATABASE_URL etc.
+$envFile = Join-Path $root ".env"
+if (Test-Path $envFile) {
+  Get-Content $envFile | ForEach-Object {
+    $line = $_.Trim()
+    if (-not $line -or $line.StartsWith('#')) { return }
+    $idx = $line.IndexOf('=')
+    if ($idx -lt 1) { return }
+    $name = $line.Substring(0, $idx).Trim()
+    $value = $line.Substring($idx + 1).Trim()
+    if (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'"))) {
+      $value = $value.Substring(1, $value.Length - 2)
+    }
+    if (-not [Environment]::GetEnvironmentVariable($name, 'Process')) {
+      [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+    }
+  }
+}
+
+if ($env:DATABASE_URL) {
+  Write-Status "Applying database migrations (alembic upgrade head)..."
+  & $python -m alembic upgrade head
+  if ($LASTEXITCODE -ne 0) { throw "alembic upgrade head failed" }
+}
+
 $backend = $null
 $frontend = $null
 try {

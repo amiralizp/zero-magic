@@ -35,6 +35,7 @@ def test_add_comment_returns_the_typed_comment(client):
         "id": HUMAN2,
         "display_name": "Grace (human)",
         "role": "human",
+        "is_admin": False,
     }
     assert body["created_at"]
 

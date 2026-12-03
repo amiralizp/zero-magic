@@ -12,11 +12,11 @@
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.3.0",
     "@hey-api/client-fetch": "^0.13.1",
-    "@primeuix/themes": "^3.1.1",
+    "@primeuix/themes": "^1.2.5",
     "@tailwindcss/vite": "^4.3.5",
     "pinia": "^4.1.0",
     "primeicons": "^8.0.2",
-    "primevue": "^5.0.6",
+    "primevue": "^4.5.5",
     "tailwindcss": "^4.3.5",
     "tailwindcss-primeui": "^0.6.1",
     "vue": "^3.5.46",

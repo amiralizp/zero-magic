@@ -33,6 +33,7 @@ class Actor(SQLModel, table=True):
     id: str = Field(primary_key=True, max_length=80)
     display_name: str = Field(max_length=120, nullable=False)
     role: str = Field(max_length=20, nullable=False)
+    is_admin: bool = Field(default=False, nullable=False)
 
 
 class User(SQLModel, table=True):

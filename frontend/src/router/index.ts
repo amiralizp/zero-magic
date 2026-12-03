@@ -22,6 +22,16 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/prds',
+      name: 'prds',
+      component: () => import('@/views/BoardView.vue'),
+    },
+    {
+      path: '/rules',
+      name: 'rules',
+      component: () => import('@/views/BoardView.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },

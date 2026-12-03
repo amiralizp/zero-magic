@@ -13,6 +13,9 @@ import { definePreset } from '@primeuix/themes'
 import App from './App.vue'
 import router from './router'
 import '@/api/client'
+import { useTheme } from '@/composables/useTheme'
+
+useTheme()
 
 const GantryPreset = definePreset(Aura, {
   semantic: {
@@ -40,7 +43,7 @@ app.use(PrimeVue, {
   theme: {
     preset: GantryPreset,
     options: {
-      darkModeSelector: '.app-dark',
+      darkModeSelector: '.dark',
     },
   },
 })

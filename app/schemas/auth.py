@@ -31,3 +31,4 @@ class MeResponse(BaseModel):
     username: str
     role: ActorRole
     display_name: str
+    is_admin: bool = False

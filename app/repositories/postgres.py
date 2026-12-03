@@ -125,10 +125,15 @@ class PostgresRepository:
             for actor in SEED_ACTORS:
                 conn.execute(
                     text(
-                        "INSERT INTO actors (id, display_name, role) VALUES (:id, :dn, :role) "
+                        "INSERT INTO actors (id, display_name, role, is_admin) VALUES (:id, :dn, :role, :is_admin) "
                         "ON CONFLICT (id) DO NOTHING"
                     ),
-                    {"id": actor.id, "dn": actor.display_name, "role": actor.role.value},
+                    {
+                        "id": actor.id,
+                        "dn": actor.display_name,
+                        "role": actor.role.value,
+                        "is_admin": bool(getattr(actor, "is_admin", False)),
+                    },
                 )
             conn.commit()
 
@@ -139,19 +144,19 @@ class PostgresRepository:
             return None
         with self._conn() as conn:
             row = conn.execute(
-                text("SELECT id, display_name, role FROM actors WHERE id = :id"),
+                text("SELECT id, display_name, role, is_admin FROM actors WHERE id = :id"),
                 {"id": actor_id},
             ).fetchone()
         if row is None:
             return None
-        return Actor(id=row[0], display_name=row[1], role=ActorRole(row[2]))
+        return Actor(id=row[0], display_name=row[1], role=ActorRole(row[2]), is_admin=bool(row[3]))
 
     def list_actors(self) -> list[Actor]:
         with self._conn() as conn:
             rows = conn.execute(
-                text("SELECT id, display_name, role FROM actors ORDER BY id")
+                text("SELECT id, display_name, role, is_admin FROM actors ORDER BY id")
             ).fetchall()
-        return [Actor(id=r[0], display_name=r[1], role=ActorRole(r[2])) for r in rows]
+        return [Actor(id=r[0], display_name=r[1], role=ActorRole(r[2]), is_admin=bool(r[3])) for r in rows]
 
     # -- users -----------------------------------------------------------
 

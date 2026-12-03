@@ -17,6 +17,10 @@ export type Actor = {
      */
     display_name: string;
     role: ActorRole;
+    /**
+     * Is Admin
+     */
+    is_admin?: boolean;
 };
 
 /**
@@ -365,6 +369,10 @@ export type MeResponse = {
      * Display Name
      */
     display_name: string;
+    /**
+     * Is Admin
+     */
+    is_admin?: boolean;
 };
 
 /**

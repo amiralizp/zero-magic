@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "tailwindcss-primeui";
 
-:root {
-  /* Semantic surfaces (S29 redesign) */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  /* Semantic surfaces */
   --surface-canvas: #F4F6FA;
   --surface-card: #FFFFFF;
   --surface-muted: #EEF2F7;
@@ -53,6 +55,80 @@
   --shadow-card-hover: 0 8px 28px -16px rgba(15, 23, 42, 0.28), 0 2px 8px -4px rgba(15, 23, 42, 0.08);
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-canvas: #0F172A;
+  --surface-card: #182235;
+  --surface-muted: #22314A;
+  --surface-overlay: rgba(15, 23, 42, 0.72);
+
+  --color-bg: var(--surface-canvas);
+  --color-surface: var(--surface-card);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: #334155;
+  --color-text: #E6EDF7;
+  --color-text-muted: #9FB0C5;
+  --color-accent: #818CF8;
+  --color-accent-contrast: #0F172A;
+  --color-accent-soft: rgba(129, 140, 248, 0.16);
+  --color-danger: #F87171;
+  --color-warning: #FBBF24;
+  --color-success: #34D399;
+
+  --stage-spec: #94A3B8;
+  --stage-spec-soft: rgba(148, 163, 184, 0.16);
+  --stage-ready: #38BDF8;
+  --stage-ready-soft: rgba(56, 189, 248, 0.16);
+  --stage-building: #FBBF24;
+  --stage-building-soft: rgba(251, 191, 36, 0.16);
+  --stage-checks: #A78BFA;
+  --stage-checks-soft: rgba(167, 139, 250, 0.16);
+  --stage-validation: #A78BFA;
+  --stage-validation-soft: rgba(167, 139, 250, 0.16);
+  --stage-done: #34D399;
+  --stage-done-soft: rgba(52, 211, 153, 0.16);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -20px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover: 0 10px 32px -16px rgba(0, 0, 0, 0.65), 0 2px 8px -4px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="reading"] {
+  color-scheme: light;
+  --surface-canvas: #F4ECD8;
+  --surface-card: #FBF6EA;
+  --surface-muted: #EFE4CC;
+  --surface-overlay: rgba(251, 246, 234, 0.78);
+
+  --color-bg: var(--surface-canvas);
+  --color-surface: var(--surface-card);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: #D8CBB3;
+  --color-text: #3E3428;
+  --color-text-muted: #756856;
+  --color-accent: #6B5CA5;
+  --color-accent-contrast: #FBF6EA;
+  --color-accent-soft: #EAE3F5;
+  --color-danger: #B14A42;
+  --color-warning: #A16207;
+  --color-success: #4D7C5A;
+
+  --stage-spec: #7A7267;
+  --stage-spec-soft: #E9E1D2;
+  --stage-ready: #5B84B1;
+  --stage-ready-soft: #DDEAF5;
+  --stage-building: #C07A2C;
+  --stage-building-soft: #F3E0C7;
+  --stage-checks: #7C6AAE;
+  --stage-checks-soft: #E6DEF4;
+  --stage-validation: #7C6AAE;
+  --stage-validation-soft: #E6DEF4;
+  --stage-done: #5E8B6A;
+  --stage-done-soft: #DCEADE;
+
+  --shadow-card: 0 1px 2px rgba(62, 52, 40, 0.05), 0 8px 24px -20px rgba(62, 52, 40, 0.2);
+  --shadow-card-hover: 0 8px 28px -16px rgba(62, 52, 40, 0.24), 0 2px 8px -4px rgba(62, 52, 40, 0.08);
+}
+
 html, body, #app {
   min-height: 100%;
 }
@@ -63,6 +139,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   line-height: 1.5;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 * {

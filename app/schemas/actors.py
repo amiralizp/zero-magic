@@ -18,6 +18,7 @@ class Actor(BaseModel):
     id: str = Field(min_length=3, max_length=80)
     display_name: str = Field(min_length=1, max_length=80)
     role: ActorRole
+    is_admin: bool = False
 
 
 class ActorList(BaseModel):

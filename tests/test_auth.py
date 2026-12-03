@@ -151,6 +151,7 @@ def test_me_reports_the_token_identity():
     assert body["actor_id"] == HUMAN
     assert body["username"] == "human:ada"
     assert body["role"] == "human"
+    assert body["is_admin"] is True
 
 
 def test_malformed_authorization_header_is_401():

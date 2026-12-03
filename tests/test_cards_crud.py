@@ -38,6 +38,7 @@ def test_create_card_returns_typed_public_shape(client):
         "id": HUMAN,
         "display_name": "Ada (human)",
         "role": "human",
+        "is_admin": True,
     }
     assert body["acceptance_criteria"][0].startswith("POST ")
     # Internal guardrail fields must not leak.

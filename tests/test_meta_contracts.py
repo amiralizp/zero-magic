@@ -27,7 +27,7 @@ def test_actors_list_shape(client):
     assert len(payload["items"]) == 6
     assert set(payload.keys()) == {"items", "total"}
     for actor in payload["items"]:
-        assert set(actor.keys()) == {"id", "display_name", "role"}
+        assert set(actor.keys()) == {"id", "display_name", "role", "is_admin"}
 
 
 def test_meta_top_level_keys(client):

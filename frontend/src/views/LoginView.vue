@@ -5,11 +5,21 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Message from 'primevue/message'
+import SelectButton from 'primevue/selectbutton'
+import GantryLogo from '@/components/GantryLogo.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useTheme } from '@/composables/useTheme'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const { theme, setTheme } = useTheme()
+
+const themeOptions = [
+  { label: 'روشن', value: 'light', icon: 'pi pi-sun' },
+  { label: 'تاریک', value: 'dark', icon: 'pi pi-moon' },
+  { label: 'حالت مطالعه', value: 'reading', icon: 'pi pi-book' },
+]
 
 const username = ref('')
 const password = ref('')
@@ -33,8 +43,28 @@ async function onSubmit() {
   <div class="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden" style="background: radial-gradient(ellipse at top, var(--color-accent-soft), var(--surface-canvas) 55%);">
     <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 30%, transparent), transparent 40%);"></div>
     <div class="w-full max-w-md flex flex-col gap-6 relative">
+      <div class="flex justify-center">
+        <SelectButton
+          :model-value="theme"
+          :options="themeOptions"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          aria-label="انتخاب پوسته"
+          @update:model-value="(v) => setTheme(v)"
+        >
+          <template #option="slotProps">
+            <span class="inline-flex items-center gap-2 text-sm">
+              <i :class="slotProps.option.icon" aria-hidden="true"></i>
+              <span>{{ slotProps.option.label }}</span>
+            </span>
+          </template>
+        </SelectButton>
+      </div>
       <div class="text-center flex flex-col gap-3">
-        <div class="mx-auto w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold" style="background: linear-gradient(135deg, var(--color-accent), var(--stage-checks)); color: var(--color-accent-contrast); box-shadow: var(--shadow-card-hover);">G</div>
+        <div class="mx-auto">
+          <GantryLogo :size="68" />
+        </div>
         <div>
           <h1 class="m-0 text-2xl md:text-3xl font-semibold" style="color: var(--color-text); letter-spacing: -0.02em;">ورود به Gantry</h1>
           <p class="m-0 mt-2 text-sm leading-7" style="color: var(--color-text-muted);">فضای کاری آرام و شفاف برای مدیریت جریان کار تیم و نماینده‌ها.</p>

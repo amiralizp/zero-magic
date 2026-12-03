@@ -11,12 +11,18 @@ import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
+import SelectButton from 'primevue/selectbutton'
 import ChatDrawer from '@/components/ChatDrawer.vue'
+import GantryLogo from '@/components/GantryLogo.vue'
+import PrdsPanel from '@/components/PrdsPanel.vue'
+import RulesPanel from '@/components/RulesPanel.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useTheme } from '@/composables/useTheme'
 import { useCardsStore } from '@/stores/cards'
 import { useCommentsStore } from '@/stores/comments'
 import { useActorsStore } from '@/stores/actors'
 import { explainTransitionBlock } from '@/utils/transitionFeedback'
+import { client } from '@/api/client'
 import type { CardRead, Stage } from '@/client/types.gen'
 
 const STAGES: { value: Stage; label: string; accent: string; soft: string }[] = [
@@ -45,7 +51,22 @@ const actorsStore = useActorsStore()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { theme, setTheme } = useTheme()
 
+const themeOptions = [
+  { label: 'روشن', value: 'light', icon: 'pi pi-sun' },
+  { label: 'تاریک', value: 'dark', icon: 'pi pi-moon' },
+  { label: 'حالت مطالعه', value: 'reading', icon: 'pi pi-book' },
+]
+
+const activeTab = ref<'board' | 'prds' | 'rules'>(route.name === 'prds' ? 'prds' : route.name === 'rules' ? 'rules' : 'board')
+const healthOk = ref<boolean | null>(null)
+
+watch(() => route.name, (name) => {
+  if (name === 'prds') activeTab.value = 'prds'
+  else if (name === 'rules') activeTab.value = 'rules'
+  else if (name === 'board' || name === 'card') activeTab.value = 'board'
+})
 const search = ref('')
 const mineOnly = computed(() => route.query.mine === '1')
 const selectedCardId = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
@@ -63,6 +84,9 @@ const createError = ref<string | null>(null)
 const editTitle = ref(false)
 const titleDraft = ref('')
 const titleError = ref<string | null>(null)
+const editSpec = ref(false)
+const specDraft = ref({ title: '', goal: '', acceptanceCriteria: '', outOfScope: '' })
+const specError = ref<string | null>(null)
 
 const isAgent = computed(() => auth.user?.role === 'agent')
 
@@ -115,6 +139,15 @@ function moveHint(card: CardRead, target: Stage | null | undefined) {
 async function loadBoard() {
   const assignee = mineOnly.value ? auth.user?.actor_id : undefined
   await cards.fetchCards({ assignee, limit: 100 })
+}
+
+async function checkHealth() {
+  try {
+    const { response } = await client.get({ url: '/api/v1/health' })
+    healthOk.value = response?.ok ?? false
+  } catch {
+    healthOk.value = false
+  }
 }
 
 function toggleMine() {
@@ -292,6 +325,71 @@ async function onAssigneeChange(actorId: string | null) {
   }
 }
 
+function startEditSpec() {
+  if (!cards.current) return
+  specDraft.value = {
+    title: cards.current.title,
+    goal: cards.current.goal,
+    acceptanceCriteria: (cards.current.acceptance_criteria || []).join('\n'),
+    outOfScope: (cards.current.out_of_scope || []).join('\n'),
+  }
+  specError.value = null
+  editSpec.value = true
+}
+function cancelEditSpec() { editSpec.value = false; specError.value = null }
+async function saveSpec() {
+  if (!cards.current) return
+  const criteria = specDraft.value.acceptanceCriteria.split('\n').map((s) => s.trim()).filter(Boolean)
+  const outOfScope = specDraft.value.outOfScope.split('\n').map((s) => s.trim()).filter(Boolean)
+  if (!specDraft.value.title.trim() || !specDraft.value.goal.trim() || criteria.length === 0) {
+    specError.value = 'عنوان، هدف و حداقل یک معیار پذیرش الزامی است.'
+    return
+  }
+  const res = await cards.updateCard(cards.current.id, {
+    title: specDraft.value.title.trim(),
+    goal: specDraft.value.goal.trim(),
+    acceptance_criteria: criteria,
+    out_of_scope: outOfScope,
+    expected_version: cards.current.version,
+  })
+  if (res.ok) {
+    editSpec.value = false
+    specError.value = null
+    toast.add({ severity: 'success', summary: 'مشخصات ذخیره شد', life: 2000 })
+  } else if (res.status === 409) {
+    specError.value = 'نسخه کارت تغییر کرده است. کارت دوباره بارگذاری شد.'
+    await cards.fetchCard(cards.current.id)
+  } else {
+    const msg = (res.error as any)?.error?.message || 'ذخیره مشخصات ناموفق بود.'
+    specError.value = String(msg)
+  }
+}
+
+async function onDeleteCard() {
+  if (!cards.current) return
+  if (!window.confirm('آیا از حذف این کارت مطمئن هستید؟')) return
+  const id = cards.current.id
+  const res = await cards.deleteCard(id)
+  if (res.ok) {
+    toast.add({ severity: 'success', summary: 'کارت حذف شد', life: 2500 })
+    closeDrawer()
+  } else {
+    const msg = (res.error as any)?.error?.message || 'حذف کارت ناموفق بود.'
+    toast.add({ severity: 'error', summary: 'خطا', detail: String(msg), life: 4000 })
+  }
+}
+
+async function onClaimCard() {
+  if (!cards.current) return
+  const res = await cards.claimCard(cards.current.id)
+  if (res.ok) {
+    toast.add({ severity: 'success', summary: 'کارت به شما اختصاص یافت', life: 2500 })
+  } else {
+    const msg = (res.error as any)?.error?.message || 'ادعای کارت ناموفق بود.'
+    toast.add({ severity: 'warn', summary: 'انجام نشد', detail: String(msg), life: 4000 })
+  }
+}
+
 function formatTime(iso?: string) {
   if (!iso) return ''
   try { return new Date(iso).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' }) } catch { return iso }
@@ -303,6 +401,8 @@ watch(selectedCardId, async (id) => {
   newComment.value = ''
   editTitle.value = false
   titleError.value = null
+  editSpec.value = false
+  specError.value = null
   if (id) {
     await cards.fetchCard(id)
     await comments.fetchComments(id)
@@ -315,6 +415,7 @@ watch(selectedCardId, async (id) => {
 onMounted(() => {
   void loadBoard()
   void actorsStore.fetchActors()
+  void checkHealth()
 })
 </script>
 
@@ -324,32 +425,52 @@ onMounted(() => {
       <div class="max-w-[1680px] mx-auto px-4 md:px-6 py-4 flex flex-col gap-4">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold" style="background: linear-gradient(135deg, var(--color-accent), var(--stage-checks)); color: var(--color-accent-contrast); box-shadow: var(--shadow-card);">G</div>
+            <GantryLogo :size="42" />
             <div>
               <h1 class="text-xl md:text-2xl font-semibold m-0 leading-tight tracking-tight">فضای کاری Gantry</h1>
               <p class="m-0 text-sm" style="color: var(--color-text-muted);">برد اجرایی، شفاف و آرام برای تیم و نماینده‌ها</p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 md:gap-3">
+            <Tag :value="healthOk === null ? 'بررسی API...' : healthOk ? 'API آماده' : 'API در دسترس نیست'" :severity="healthOk === null ? 'secondary' : healthOk ? 'success' : 'danger'" />
+            <SelectButton
+              :model-value="theme"
+              :options="themeOptions"
+              option-label="label"
+              option-value="value"
+              :allow-empty="false"
+              aria-label="انتخاب پوسته"
+              @update:model-value="(v) => setTheme(v)"
+            >
+              <template #option="slotProps">
+                <span class="inline-flex items-center gap-2 text-sm">
+                  <i :class="slotProps.option.icon" aria-hidden="true"></i>
+                  <span>{{ slotProps.option.label }}</span>
+                </span>
+              </template>
+            </SelectButton>
             <Button label="دستیار هوشمند" icon="pi pi-sparkles" severity="secondary" outlined @click="chatOpen = true" />
             <div class="flex items-center gap-2 px-3 py-2 rounded-xl border" style="background: var(--surface-card); border-color: var(--color-border); box-shadow: var(--shadow-card);">
               <span class="text-sm font-medium">{{ auth.user?.display_name }}</span>
-              <Tag :value="auth.user?.role === 'agent' ? 'نماینده' : 'انسان'" :severity="auth.user?.role === 'agent' ? 'info' : 'secondary'" />
+              <Tag :value="auth.user?.is_admin ? 'مدیر سیستم' : auth.user?.role === 'agent' ? 'عامل هوشمند' : 'کاربر انسانی'" :severity="auth.user?.is_admin ? 'warn' : auth.user?.role === 'agent' ? 'info' : 'success'" />
             </div>
             <Button label="خروج" severity="secondary" text @click="logout" />
           </div>
         </div>
 
         <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div class="flex flex-col sm:flex-row gap-2 sm:items-center flex-1">
+          <div class="flex flex-wrap gap-2">
+            <Button label="برد" :severity="activeTab === 'board' ? 'primary' : 'secondary'" :outlined="activeTab !== 'board'" @click="activeTab = 'board'" />
+            <Button label="PRDها" :severity="activeTab === 'prds' ? 'primary' : 'secondary'" :outlined="activeTab !== 'prds'" @click="activeTab = 'prds'" />
+            <Button label="قواعد و سیستم" :severity="activeTab === 'rules' ? 'primary' : 'secondary'" :outlined="activeTab !== 'rules'" @click="activeTab = 'rules'" />
+          </div>
+          <div v-if="activeTab === 'board'" class="flex flex-col sm:flex-row gap-2 sm:items-center flex-1 xl:justify-end">
             <div class="relative w-full sm:max-w-sm">
               <i class="pi pi-search absolute top-1/2 -translate-y-1/2 text-sm" style="inset-inline-start: 0.875rem; color: var(--color-text-muted);" aria-hidden="true"></i>
               <InputText v-model="search" class="w-full" style="padding-inline-start: 2.5rem; padding-inline-end: 2.5rem;" placeholder="جست‌وجوی کارت (عنوان یا شناسه)..." />
               <button v-if="search" type="button" class="absolute top-1/2 -translate-y-1/2 px-2 py-1 text-sm" style="inset-inline-end: 0.5rem; color: var(--color-text-muted); background: transparent; border: 0; cursor: pointer;" aria-label="پاک کردن جست‌وجو" @click="search = ''">×</button>
             </div>
             <Button :label="mineOnly ? 'همه کارت‌ها' : 'کارت‌های من'" :severity="mineOnly ? 'primary' : 'secondary'" :outlined="!mineOnly" icon="pi pi-filter" @click="toggleMine" />
-          </div>
-          <div>
             <span v-tooltip.top="isAgent ? 'ایجاد کارت فقط برای کاربران انسانی فعال است' : null">
               <Button label="کارت جدید" icon="pi pi-plus" :disabled="isAgent" @click="openCreate" />
             </span>
@@ -359,6 +480,9 @@ onMounted(() => {
     </header>
 
     <main class="max-w-[1680px] mx-auto px-4 md:px-6 py-6">
+      <PrdsPanel v-if="activeTab === 'prds'" @cards-changed="loadBoard" />
+      <RulesPanel v-else-if="activeTab === 'rules'" />
+      <template v-else>
       <Message v-if="cards.error" severity="error" :closable="false" class="mb-4">{{ cards.error }}</Message>
 
       <div v-if="cards.loading" class="grid gap-4 overflow-x-auto pb-2" style="grid-template-columns: repeat(6, minmax(280px, 1fr));">
@@ -446,6 +570,7 @@ onMounted(() => {
           </article>
         </section>
       </div>
+      </template>
     </main>
 
     <Dialog :visible="drawerVisible" modal :dismissable-mask="true" :draggable="false" :style="{ width: 'min(820px, 96vw)' }" :breakpoints="{ '960px': '96vw' }" @update:visible="(v: boolean) => { if (!v) closeDrawer() }">
@@ -465,12 +590,26 @@ onMounted(() => {
       <Message v-else-if="cards.currentError" severity="error" :closable="false">{{ cards.currentError }}</Message>
       <div v-else-if="cards.current" class="flex flex-col gap-6 py-1">
         <section class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex flex-wrap gap-2 text-xs" style="color: var(--color-text-muted);">
+              <span>نسخه: {{ cards.current.version }}</span>
+              <span>منبع: {{ cards.current.source === 'prd' ? 'PRD' : 'دستی' }}</span>
+              <span v-if="cards.current.prd_id">PRD: #{{ cards.current.prd_id }}</span>
+              <span v-if="cards.current.created_by">ایجادکننده: {{ cards.current.created_by.display_name }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <Button v-if="cards.current.stage === 'spec'" label="ویرایش مشخصات" icon="pi pi-pencil" size="small" severity="secondary" outlined :disabled="cards.saving" @click="startEditSpec" />
+              <Button label="ادعا/اختصاص به من" icon="pi pi-user-plus" size="small" severity="secondary" outlined :disabled="cards.saving" @click="onClaimCard" />
+              <Button label="حذف" icon="pi pi-trash" size="small" severity="danger" outlined :disabled="cards.saving" @click="onDeleteCard" />
+            </div>
+          </div>
+
           <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div class="flex-1 min-w-0">
               <div class="text-sm mb-2" style="color: var(--color-text-muted);">عنوان</div>
               <div v-if="!editTitle" class="flex items-start gap-2">
                 <h2 class="text-xl font-semibold m-0 leading-7 break-words">{{ cards.current.title }}</h2>
-                <Button v-if="cards.current.stage === 'spec'" icon="pi pi-pencil" text rounded size="small" aria-label="ویرایش عنوان" @click="startEditTitle" />
+                <Button v-if="cards.current.stage === 'spec' && !editSpec" icon="pi pi-pencil" text rounded size="small" aria-label="ویرایش عنوان" @click="startEditTitle" />
               </div>
               <div v-else class="flex flex-col gap-2">
                 <InputText v-model="titleDraft" class="w-full" :disabled="cards.saving" />
@@ -490,6 +629,18 @@ onMounted(() => {
                 <div class="text-sm mb-2" style="color: var(--color-text-muted);">مسئول</div>
                 <Select :model-value="cards.current.assignee?.id ?? null" :options="actorsOptions" option-label="label" option-value="value" show-clear placeholder="انتخاب مسئول..." class="w-full" :disabled="cards.saving" @update:model-value="onAssigneeChange" />
               </div>
+            </div>
+          </div>
+
+          <div v-if="editSpec" class="rounded-xl border p-4 flex flex-col gap-3" style="background: var(--surface-muted); border-color: var(--color-border);">
+            <Message v-if="specError" severity="error" :closable="false">{{ specError }}</Message>
+            <label class="flex flex-col gap-2"><span class="text-sm font-medium">عنوان</span><InputText v-model="specDraft.title" :disabled="cards.saving" /></label>
+            <label class="flex flex-col gap-2"><span class="text-sm font-medium">هدف</span><Textarea v-model="specDraft.goal" rows="3" auto-resize :disabled="cards.saving" /></label>
+            <label class="flex flex-col gap-2"><span class="text-sm font-medium">معیارهای پذیرش (هر خط یک مورد)</span><Textarea v-model="specDraft.acceptanceCriteria" rows="4" auto-resize :disabled="cards.saving" /></label>
+            <label class="flex flex-col gap-2"><span class="text-sm font-medium">خارج از محدوده (هر خط یک مورد)</span><Textarea v-model="specDraft.outOfScope" rows="3" auto-resize :disabled="cards.saving" /></label>
+            <div class="flex justify-end gap-2">
+              <Button label="انصراف" severity="secondary" text :disabled="cards.saving" @click="cancelEditSpec" />
+              <Button label="ذخیره مشخصات" icon="pi pi-check" :loading="cards.saving" :disabled="cards.saving" @click="saveSpec" />
             </div>
           </div>
 
@@ -530,6 +681,12 @@ onMounted(() => {
             <ul class="m-0 ps-5 flex flex-col gap-2">
               <li v-for="(c, i) in cards.current.out_of_scope" :key="i" class="leading-7">{{ c }}</li>
             </ul>
+          </div>
+          <div v-if="(cards.current as any).depends_on?.length">
+            <div class="text-sm mb-2" style="color: var(--color-text-muted);">وابستگی‌ها</div>
+            <div class="flex flex-wrap gap-2">
+              <Tag v-for="dep in (cards.current as any).depends_on" :key="dep" :value="`#${dep}`" severity="secondary" />
+            </div>
           </div>
         </section>
 

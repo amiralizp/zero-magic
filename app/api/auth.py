@@ -106,4 +106,5 @@ async def me(
         username=username,
         role=actor.role,
         display_name=actor.display_name,
+        is_admin=actor.is_admin,
     )

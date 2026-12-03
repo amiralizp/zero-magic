@@ -15,9 +15,16 @@ This document defines the visual tokens and layout rules for the Vue 3 frontend 
 - Base size: `16px`; line height: `1.5` for body, `1.25` for headings.
 - Weight scale: 400 (body), 500 (labels), 600 (headings/buttons), 700 (emphasis, sparingly).
 
+## Themes
+
+The app supports three persisted themes via `data-theme` on `<html>` (`light`, `dark`, `reading`) and `.dark` class for PrimeVue dark mode sync:
+- **Light (????):** clean crisp light surfaces.
+- **Dark (?????):** deep charcoal/slate surfaces with comfortable high-contrast text.
+- **Reading (???? ??????):** warm sepia/paper-toned surfaces with soft warm-charcoal ink for low eye strain.
+
 ## Semantic color tokens
 
-Primary accent is a deep indigo/violet used calmly; stage accents are subtle and always paired with text labels.
+Primary accent is a deep indigo/violet used calmly; stage accents are subtle and always paired with text labels. Token values change per theme in `frontend/src/style.css`.
 
 | Token | Value | Use |
 |---|---|---|

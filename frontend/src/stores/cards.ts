@@ -7,6 +7,8 @@ import {
   createCardApiV1CardsPost,
   updateCardApiV1CardsCardIdPatch,
   setAssigneeApiV1CardsCardIdAssigneePut,
+  deleteCardApiV1CardsCardIdDelete,
+  claimCardApiV1CardsCardIdClaimPost,
 } from '@/client/sdk.gen'
 import type { CardRead, CardCreate, CardUpdate, Stage } from '@/client/types.gen'
 
@@ -139,9 +141,40 @@ export const useCardsStore = defineStore('cards', () => {
     }
   }
 
+  async function deleteCard(cardId: string) {
+    saving.value = true
+    try {
+      const { error: err, response } = await deleteCardApiV1CardsCardIdDelete({ path: { card_id: cardId } })
+      if (err) return { ok: false as const, status: response?.status ?? 0, error: err }
+      items.value = items.value.filter((c) => c.id !== cardId)
+      total.value = Math.max(0, total.value - 1)
+      if (current.value?.id === cardId) current.value = null
+      return { ok: true as const }
+    } catch {
+      return { ok: false as const, status: 0, error: null }
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function claimCard(cardId: string) {
+    saving.value = true
+    try {
+      const { data, error: err, response } = await claimCardApiV1CardsCardIdClaimPost({ path: { card_id: cardId } })
+      if (err || !data) return { ok: false as const, status: response?.status ?? 0, error: err }
+      items.value = items.value.map((c) => (c.id === data.id ? data : c))
+      if (current.value?.id === data.id) current.value = data
+      return { ok: true as const, data }
+    } catch {
+      return { ok: false as const, status: 0, error: null }
+    } finally {
+      saving.value = false
+    }
+  }
+
   return {
     items, total, loading, error,
     current, currentLoading, currentError, saving,
-    fetchCards, fetchCard, transitionCard, createCard, updateCard, setAssignee,
+    fetchCards, fetchCard, transitionCard, createCard, updateCard, setAssignee, deleteCard, claimCard,
   }
 })
