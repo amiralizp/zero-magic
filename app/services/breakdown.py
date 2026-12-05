@@ -196,28 +196,32 @@ class BreakdownService:
             )
 
         breakdown: Breakdown = winner.breakdown  # type: ignore[attr-defined]
-        existing_titles = {
-            card.title.casefold().strip()
-            for card in self.store.list_cards()
-            if card.prd_id == prd.id
-        }
+        existing_cards = [card for card in self.store.list_cards() if card.prd_id == prd.id]
+        existing_titles = {card.title.casefold().strip() for card in existing_cards}
+        existing_ids = {card.id for card in existing_cards}
         created = []
-        for draft in breakdown.cards:
+        for index, draft in enumerate(breakdown.cards, start=1):
             key = draft.title.casefold().strip()
             if key in existing_titles:
                 continue
-            created.append(
-                self.store.create_card(
-                    title=draft.title,
-                    goal=draft.goal,
-                    acceptance_criteria=draft.acceptance_criteria,
-                    out_of_scope=[],
-                    created_by=actor.id,
-                    prd_id=prd.id,
-                    depends_on=draft.depends_on,
-                )
+            source_ref = f"{prd.id}:{index}"
+            record = self.store.create_card(
+                title=draft.title,
+                goal=draft.goal,
+                acceptance_criteria=draft.acceptance_criteria,
+                out_of_scope=[],
+                created_by=actor.id,
+                prd_id=prd.id,
+                depends_on=draft.depends_on,
+                board_id=None,
+                source_ref=source_ref,
             )
+            # DB-level idempotency: ON CONFLICT (board_id, source_ref) DO NOTHING may
+            # return an existing row from a previous run. Count only truly new cards.
+            if record.id not in existing_ids and not any(c.id == record.id for c in created):
+                created.append(record)
             existing_titles.add(key)
+            existing_ids.add(record.id)
 
         fallback_used = winner_name != models[0]
         if fallback_used:

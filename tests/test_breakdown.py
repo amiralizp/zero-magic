@@ -309,3 +309,22 @@ def test_breakdown_works_for_ascii_and_persian_titles(client, title):
     response = breakdown(client, prd["id"])
     assert response.status_code == 201
     assert all(card["prd_id"] == prd["id"] for card in response.json()["cards"])
+
+
+def test_breakdown_is_idempotent_does_not_duplicate_cards(client):
+    prd = create_prd(client)
+    first = breakdown(client, prd["id"])
+    assert first.status_code == 201, first.text
+    first_cards = first.json()["cards"]
+    assert len(first_cards) == 5
+    first_ids = {c["id"] for c in first_cards}
+
+    second = breakdown(client, prd["id"])
+    assert second.status_code == 201, second.text
+
+    # DB-level idempotency: re-running breakdown must not duplicate cards.
+    listed = client.get("/api/v1/cards", headers=headers(HUMAN))
+    assert listed.status_code == 200
+    items = [c for c in listed.json()["items"] if c["prd_id"] == prd["id"]]
+    assert len(items) == 5
+    assert {c["id"] for c in items} == first_ids

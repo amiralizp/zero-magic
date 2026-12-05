@@ -132,7 +132,24 @@ def update_spec(
             details={"expected": expected_version, "actual": card.version},
         )
     before = {"title": card.title, "goal": card.goal, "stage": card.stage.value}
-    updated = store.update_card(card_id, actor_id=actor.id, **changes)
+    try:
+        updated = store.update_card(
+            card_id,
+            actor_id=actor.id,
+            expected_version=expected_version,
+            **changes,
+        )
+    except Exception as exc:
+        from ..repositories.errors import RepositoryConflictError
+
+        if isinstance(exc, RepositoryConflictError):
+            raise AppError(
+                409,
+                "version_conflict",
+                "The card version does not match the expected version.",
+                details=getattr(exc, "details", None),
+            ) from exc
+        raise
     audit_svc.emit(
         action="card.updated",
         resource_type="card",

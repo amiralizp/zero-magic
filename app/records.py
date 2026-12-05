@@ -31,6 +31,8 @@ class CardRecord:
     version: int = 1
     built_by: str | None = None
     depends_on: list[str] = field(default_factory=list)
+    board_id: str | None = None
+    source_ref: str | None = None
 
 
 @dataclass

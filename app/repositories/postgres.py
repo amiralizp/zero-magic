@@ -24,7 +24,11 @@ from sqlalchemy.engine import Engine
 from ..actors import SEED_ACTORS
 from ..config import Settings
 from ..records import CardRecord, CommentRecord, InviteRecord, PRDRecord, UserRecord
-from ..repositories.errors import RepositoryIntegrityError, RepositoryNotFoundError
+from ..repositories.errors import (
+    RepositoryConflictError,
+    RepositoryIntegrityError,
+    RepositoryNotFoundError,
+)
 from ..schemas.actors import Actor, ActorRole
 from ..schemas.cards import Stage
 
@@ -416,34 +420,71 @@ class PostgresRepository:
         assignee_id: str | None = None,
         prd_id: str | None = None,
         depends_on: list[str] | None = None,
+        board_id: str | None = None,
+        source_ref: str | None = None,
     ) -> CardRecord:
         card_id = self._new_id("card", "cards")
         now = _utcnow()
+        params = {
+            "id": card_id,
+            "title": title,
+            "goal": goal,
+            "ac": _json(acceptance_criteria),
+            "os": _json(out_of_scope),
+            "stage": Stage.SPEC.value,
+            "assignee": assignee_id,
+            "created_by": created_by,
+            "prd_id": prd_id,
+            "created_at": now,
+            "updated_at": now,
+            "depends_on": _json(depends_on or []),
+            "board_id": board_id,
+            "source_ref": source_ref,
+        }
+        insert_sql = (
+            "INSERT INTO cards (id, title, goal, acceptance_criteria, out_of_scope, "
+            "stage, assignee_id, created_by, prd_id, created_at, updated_at, "
+            "version, built_by, depends_on, board_id, source_ref) "
+            "VALUES (:id, :title, :goal, :ac, :os, :stage, :assignee, :created_by, "
+            ":prd_id, :created_at, :updated_at, 1, NULL, :depends_on, :board_id, :source_ref)"
+        )
+        conflict_sql = ""
+        if source_ref is not None:
+            if board_id is None:
+                conflict_sql = " ON CONFLICT (source_ref) WHERE board_id IS NULL DO NOTHING"
+            else:
+                conflict_sql = " ON CONFLICT (board_id, source_ref) DO NOTHING"
+        returning = (
+            " RETURNING id, title, goal, acceptance_criteria, out_of_scope, stage, "
+            "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on, board_id, source_ref"
+        )
         try:
             with self._conn() as conn:
-                conn.execute(
-                    text(
-                        "INSERT INTO cards (id, title, goal, acceptance_criteria, out_of_scope, "
-                        "stage, assignee_id, created_by, prd_id, created_at, updated_at, "
-                        "version, built_by, depends_on) "
-                        "VALUES (:id, :title, :goal, :ac, :os, :stage, :assignee, :created_by, "
-                        ":prd_id, :created_at, :updated_at, 1, NULL, :depends_on)"
-                    ),
-                    {
-                        "id": card_id,
-                        "title": title,
-                        "goal": goal,
-                        "ac": _json(acceptance_criteria),
-                        "os": _json(out_of_scope),
-                        "stage": Stage.SPEC.value,
-                        "assignee": assignee_id,
-                        "created_by": created_by,
-                        "prd_id": prd_id,
-                        "created_at": now,
-                        "updated_at": now,
-                        "depends_on": _json(depends_on or []),
-                    },
-                )
+                row = conn.execute(text(insert_sql + conflict_sql + returning), params).fetchone()
+                if row is None:
+                    # Idempotent conflict: return existing card for same natural key.
+                    if board_id is None:
+                        existing = conn.execute(
+                            text(
+                                "SELECT id, title, goal, acceptance_criteria, out_of_scope, stage, "
+                                "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on, board_id, source_ref "
+                                "FROM cards WHERE board_id IS NULL AND source_ref = :source_ref"
+                            ),
+                            {"source_ref": source_ref},
+                        ).fetchone()
+                    else:
+                        existing = conn.execute(
+                            text(
+                                "SELECT id, title, goal, acceptance_criteria, out_of_scope, stage, "
+                                "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on, board_id, source_ref "
+                                "FROM cards WHERE board_id = :board_id AND source_ref = :source_ref"
+                            ),
+                            {"board_id": board_id, "source_ref": source_ref},
+                        ).fetchone()
+                    conn.commit()
+                    if existing is None:
+                        raise RuntimeError("conflicting card vanished after idempotent insert")
+                    return self._card(existing)
                 conn.commit()
         except Exception as exc:
             from sqlalchemy.exc import IntegrityError
@@ -454,10 +495,7 @@ class PostgresRepository:
                 ) from exc
             raise
         self.audit("card.created", card_id, created_by)
-        record = self.get_card(card_id)
-        if record is None:
-            raise RuntimeError(f"card {card_id} vanished after insert")
-        return record
+        return self._card(row)
 
     def get_card(self, card_id: str) -> CardRecord | None:
         with self._conn() as conn:
@@ -466,7 +504,7 @@ class PostgresRepository:
                 text(
                     "SELECT id, title, goal, acceptance_criteria, out_of_scope, stage, "
                     "assignee_id, created_by, prd_id, created_at, updated_at, version, "
-                    "built_by, depends_on FROM cards WHERE id = :id"
+                    "built_by, depends_on, board_id, source_ref FROM cards WHERE id = :id"
                 ),
                 {"id": card_id},
             ).fetchone()
@@ -490,7 +528,7 @@ class PostgresRepository:
         sql = (
             "SELECT id, title, goal, acceptance_criteria, out_of_scope, stage, "
             "assignee_id, created_by, prd_id, created_at, updated_at, version, "
-            "built_by, depends_on FROM cards"
+            "built_by, depends_on, board_id, source_ref FROM cards"
         )
         params: dict[str, Any] = {}
         clauses: list[str] = []
@@ -519,7 +557,12 @@ class PostgresRepository:
         return items
 
     def update_card(
-        self, card_id: str, *, actor_id: str | None = None, **changes: object
+        self,
+        card_id: str,
+        *,
+        actor_id: str | None = None,
+        expected_version: int | None = None,
+        **changes: object,
     ) -> CardRecord:
         columns = {
             "title": "title",
@@ -552,14 +595,33 @@ class PostgresRepository:
         assignments.append("updated_at = :updated_at")
         assignments.append("version = version + 1")
         params["updated_at"] = _utcnow()
-        if self.get_card(card_id) is None:
-            raise RepositoryNotFoundError(f"card {card_id!r} does not exist")
+        if expected_version is not None:
+            params["expected_version"] = expected_version
         _validate_table("cards")
-        sql = f"UPDATE cards SET {', '.join(assignments)} WHERE id = :card_id"
+        where = "id = :card_id"
+        if expected_version is not None:
+            where += " AND version = :expected_version"
+        sql = f"UPDATE cards SET {', '.join(assignments)} WHERE {where}"
         try:
             with self._conn() as conn:
-                conn.execute(text(sql), params)
+                result = conn.execute(text(sql), params)
+                if result.rowcount == 0:
+                    row = conn.execute(
+                        text("SELECT version FROM cards WHERE id = :card_id"),
+                        {"card_id": card_id},
+                    ).fetchone()
+                    if row is None:
+                        conn.rollback()
+                        raise RepositoryNotFoundError(f"card {card_id!r} does not exist")
+                    actual = int(row[0])
+                    conn.rollback()
+                    raise RepositoryConflictError(
+                        "version conflict",
+                        details={"expected": expected_version, "actual": actual},
+                    )
                 conn.commit()
+        except (RepositoryNotFoundError, RepositoryConflictError):
+            raise
         except Exception as exc:
             from sqlalchemy.exc import IntegrityError
 
@@ -583,7 +645,7 @@ class PostgresRepository:
                     "built_by = :actor_id, updated_at = :updated_at, version = version + 1 "
                     "WHERE id = :card_id AND stage = :ready_stage AND (assignee_id IS NULL OR assignee_id = :actor_id) "
                     "RETURNING id, title, goal, acceptance_criteria, out_of_scope, stage, "
-                    "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on"
+                    "assignee_id, created_by, prd_id, created_at, updated_at, version, built_by, depends_on, board_id, source_ref"
                 ),
                 {
                     "stage": Stage.BUILDING.value,
@@ -816,6 +878,9 @@ class PostgresRepository:
 
     @staticmethod
     def _card(row: Any) -> CardRecord:
+        # row may be a tuple-like Row; board_id/source_ref are optional tail columns
+        board_id = row[14] if len(row) > 14 else None
+        source_ref = row[15] if len(row) > 15 else None
         return CardRecord(
             id=row[0],
             title=row[1],
@@ -831,4 +896,6 @@ class PostgresRepository:
             version=row[11],
             built_by=row[12],
             depends_on=_list(row[13]),
+            board_id=board_id,
+            source_ref=source_ref,
         )

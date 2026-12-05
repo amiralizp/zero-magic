@@ -17,3 +17,11 @@ class RepositoryIntegrityError(RepositoryError):
 
 class RepositoryNotFoundError(RepositoryError):
     """The requested record does not exist."""
+
+
+class RepositoryConflictError(RepositoryError):
+    """A write conflicted with current state (e.g. optimistic lock/version)."""
+
+    def __init__(self, message: str, *, details: dict[str, object] | None = None) -> None:
+        super().__init__(message)
+        self.details = details or {}

@@ -14,7 +14,11 @@ from datetime import datetime, timezone
 
 from ..actors import SEED_ACTORS
 from ..records import CardRecord, CommentRecord, InviteRecord, PRDRecord, UserRecord
-from ..repositories.errors import RepositoryIntegrityError, RepositoryNotFoundError
+from ..repositories.errors import (
+    RepositoryConflictError,
+    RepositoryIntegrityError,
+    RepositoryNotFoundError,
+)
 from ..schemas.actors import Actor, ActorRole
 from ..schemas.cards import Stage
 
@@ -244,6 +248,8 @@ class InMemoryRepository:
         assignee_id: str | None = None,
         prd_id: str | None = None,
         depends_on: list[str] | None = None,
+        board_id: str | None = None,
+        source_ref: str | None = None,
     ) -> CardRecord:
         with self._lock:
             if created_by not in self.actors:
@@ -258,6 +264,10 @@ class InMemoryRepository:
                 raise RepositoryIntegrityError(
                     f"unknown prd for prd_id: {prd_id!r}"
                 )
+            if source_ref is not None:
+                for existing in self.cards.values():
+                    if existing.board_id == board_id and existing.source_ref == source_ref:
+                        return existing
             now = utcnow()
             record = CardRecord(
                 id=self._new_id("card", self.cards),
@@ -272,6 +282,8 @@ class InMemoryRepository:
                 created_at=now,
                 updated_at=now,
                 depends_on=list(depends_on or []),
+                board_id=board_id,
+                source_ref=source_ref,
             )
             self.cards[record.id] = record
             self.audit("card.created", record.id, created_by)
@@ -313,7 +325,12 @@ class InMemoryRepository:
         return sorted(items, key=lambda card: (card.created_at, card.id))
 
     def update_card(
-        self, card_id: str, *, actor_id: str | None = None, **changes: object
+        self,
+        card_id: str,
+        *,
+        actor_id: str | None = None,
+        expected_version: int | None = None,
+        **changes: object,
     ) -> CardRecord:
         with self._lock:
             if card_id not in self.cards:
@@ -338,6 +355,11 @@ class InMemoryRepository:
                 if _json_field in changes and not isinstance(changes[_json_field], list):
                     raise ValueError(f"{_json_field} must be a list")
             current = self.cards[card_id]
+            if expected_version is not None and current.version != expected_version:
+                raise RepositoryConflictError(
+                    "version conflict",
+                    details={"expected": expected_version, "actual": current.version},
+                )
             updated = replace(
                 current,
                 **changes,
