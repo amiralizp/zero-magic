@@ -166,6 +166,27 @@ class CardLabel(SQLModel, table=True):
     )
 
 
+class Invite(SQLModel, table=True):
+    __tablename__ = "invites"
+
+    id: str = Field(primary_key=True, max_length=40)
+    token_hash: str = Field(max_length=64, nullable=False, index=True, unique=True)
+    role: str = Field(max_length=20, nullable=False)
+    is_admin: bool = Field(default=False, nullable=False)
+    created_by: str = Field(
+        sa_column=Column(String(80), ForeignKey("actors.id", ondelete="RESTRICT"), nullable=False, index=True)
+    )
+    expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
+    used_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    used_by: Optional[str] = Field(
+        default=None,
+        sa_column=Column(String(80), ForeignKey("actors.id", ondelete="RESTRICT"), nullable=True, index=True),
+    )
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    )
+
+
 class AuditLog(SQLModel, table=True):
     __tablename__ = "audit_log"
 

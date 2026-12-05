@@ -15,7 +15,17 @@ from ..errors import AppError
 from ..rate_limit import SlidingWindowLimiter
 from ..repositories.factory import Repository
 from ..schemas.actors import Actor
-from ..schemas.auth import LoginRequest, LoginResponse, MeResponse
+from ..schemas.auth import (
+    AcceptInviteRequest,
+    AcceptInviteResponse,
+    ChangePasswordRequest,
+    ChangePasswordResponse,
+    InviteCreateRequest,
+    InviteCreateResponse,
+    LoginRequest,
+    LoginResponse,
+    MeResponse,
+)
 from ..schemas.common import ErrorEnvelope
 from ..services import auth as auth_service
 from .deps import (
@@ -108,3 +118,64 @@ async def me(
         display_name=actor.display_name,
         is_admin=actor.is_admin,
     )
+
+
+@router.post(
+    "/change-password",
+    response_model=ChangePasswordResponse,
+    responses=_UNAUTHORIZED,
+    summary="Change the current user's password",
+)
+async def change_password(
+    payload: ChangePasswordRequest,
+    store: Annotated[Repository, Depends(get_store)],
+    actor: Annotated[Actor, Depends(require_actor)],
+) -> ChangePasswordResponse:
+    auth_service.change_password(
+        store,
+        actor_id=actor.id,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+    )
+    return ChangePasswordResponse(ok=True)
+
+
+@router.post(
+    "/invites",
+    response_model=InviteCreateResponse,
+    responses={401: {"model": ErrorEnvelope, "description": "Missing/invalid token."}, 403: {"model": ErrorEnvelope, "description": "Admin only."}},
+    summary="Create a one-time invite (admin only)",
+)
+async def create_invite(
+    payload: InviteCreateRequest,
+    store: Annotated[Repository, Depends(get_store)],
+    actor: Annotated[Actor, Depends(require_actor)],
+) -> InviteCreateResponse:
+    result = auth_service.create_invite(
+        store,
+        actor=actor,
+        role=payload.role,
+        is_admin=payload.is_admin,
+        expires_in_hours=payload.expires_in_hours,
+    )
+    return InviteCreateResponse(**result)
+
+
+@router.post(
+    "/accept-invite",
+    response_model=AcceptInviteResponse,
+    responses={400: {"model": ErrorEnvelope, "description": "Invalid/expired/used invite."}, 404: {"model": ErrorEnvelope, "description": "Invite not found."}},
+    summary="Accept a one-time invite and create account",
+)
+async def accept_invite(
+    payload: AcceptInviteRequest,
+    store: Annotated[Repository, Depends(get_store)],
+) -> AcceptInviteResponse:
+    result = auth_service.accept_invite(
+        store,
+        token=payload.token,
+        username=payload.username,
+        display_name=payload.display_name,
+        password=payload.password,
+    )
+    return AcceptInviteResponse(**result)

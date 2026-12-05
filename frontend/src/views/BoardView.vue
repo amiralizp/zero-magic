@@ -76,6 +76,10 @@ const dragOverStage = ref<Stage | null>(null)
 const draggedCardId = ref<string | null>(null)
 const moveTargets = ref<Record<string, Stage | null>>({})
 const chatOpen = ref(false)
+const showPasswordDialog = ref(false)
+const passwordForm = ref({ current: '', next: '', confirm: '' })
+const passwordSaving = ref(false)
+const passwordError = ref<string | null>(null)
 
 const showCreate = ref(false)
 const createForm = ref({ title: '', goal: '', acceptanceCriteria: '', outOfScope: '' })
@@ -253,6 +257,51 @@ async function submitComment() {
 function logout() {
   auth.logout()
   router.replace({ name: 'login' })
+}
+
+function openPasswordDialog() {
+  passwordForm.value = { current: '', next: '', confirm: '' }
+  passwordError.value = null
+  showPasswordDialog.value = true
+}
+
+async function submitPasswordChange() {
+  passwordError.value = null
+  if (!passwordForm.value.current || !passwordForm.value.next || !passwordForm.value.confirm) {
+    passwordError.value = 'همه فیلدها الزامی است.'
+    return
+  }
+  if (passwordForm.value.next.length < 8) {
+    passwordError.value = 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.'
+    return
+  }
+  if (passwordForm.value.next !== passwordForm.value.confirm) {
+    passwordError.value = 'تکرار رمز عبور جدید هم‌خوانی ندارد.'
+    return
+  }
+  passwordSaving.value = true
+  try {
+    const { error, response } = await client.post({
+      url: '/api/v1/auth/change-password',
+      body: { current_password: passwordForm.value.current, new_password: passwordForm.value.next },
+    })
+    if (error) {
+      const code = (error as any)?.error?.code
+      const msg = (error as any)?.error?.message
+      if (response?.status === 400 || code === 'invalid_current_password') {
+        passwordError.value = 'رمز عبور فعلی نادرست است.'
+      } else {
+        passwordError.value = String(msg || 'تغییر رمز عبور ناموفق بود.')
+      }
+      return
+    }
+    showPasswordDialog.value = false
+    toast.add({ severity: 'success', summary: 'رمز عبور تغییر کرد', life: 3000 })
+  } catch {
+    passwordError.value = 'خطا در ارتباط با سرور.'
+  } finally {
+    passwordSaving.value = false
+  }
 }
 
 function openCreate() {
@@ -454,6 +503,7 @@ onMounted(() => {
               <span class="text-sm font-medium">{{ auth.user?.display_name }}</span>
               <Tag :value="auth.user?.is_admin ? 'مدیر سیستم' : auth.user?.role === 'agent' ? 'عامل هوشمند' : 'کاربر انسانی'" :severity="auth.user?.is_admin ? 'warn' : auth.user?.role === 'agent' ? 'info' : 'success'" />
             </div>
+            <Button label="تغییر رمز عبور" icon="pi pi-key" severity="secondary" text @click="openPasswordDialog" />
             <Button label="خروج" severity="secondary" text @click="logout" />
           </div>
         </div>
@@ -754,6 +804,28 @@ onMounted(() => {
     </Dialog>
 
     <ChatDrawer v-model:visible="chatOpen" @cards-changed="loadBoard" />
+
+    <Dialog v-model:visible="showPasswordDialog" modal header="تغییر رمز عبور" :style="{ width: 'min(520px, 96vw)' }">
+      <form class="flex flex-col gap-4" @submit.prevent="submitPasswordChange">
+        <Message v-if="passwordError" severity="error" :closable="false">{{ passwordError }}</Message>
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium">رمز عبور فعلی</span>
+          <InputText v-model="passwordForm.current" type="password" autocomplete="current-password" :disabled="passwordSaving" required />
+        </label>
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium">رمز عبور جدید</span>
+          <InputText v-model="passwordForm.next" type="password" autocomplete="new-password" :disabled="passwordSaving" required />
+        </label>
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium">تکرار رمز عبور جدید</span>
+          <InputText v-model="passwordForm.confirm" type="password" autocomplete="new-password" :disabled="passwordSaving" required />
+        </label>
+        <div class="flex justify-end gap-2">
+          <Button type="button" label="انصراف" severity="secondary" text :disabled="passwordSaving" @click="showPasswordDialog = false" />
+          <Button type="submit" label="ذخیره رمز عبور" icon="pi pi-check" :loading="passwordSaving" :disabled="passwordSaving" />
+        </div>
+      </form>
+    </Dialog>
   </div>
 </template>
 

@@ -41,6 +41,19 @@ def create_app(
     provider_overrides: Mapping[str, BreakdownProvider] | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
+    if settings.environment == "production":
+        secret = settings.jwt_secret.strip()
+        lowered = secret.lower()
+        weak = (
+            len(secret) < 32
+            or secret == "replace-with-at-least-32-random-characters"
+            or lowered.startswith(("replace-with", "change_me", "changeme"))
+            or len(set(secret)) < 8
+        )
+        if weak:
+            raise RuntimeError(
+                "APP_ENV=production requires a strong JWT_SECRET (>=32 chars, not a dev default)."
+            )
     store = store or build_repository(settings)
 
     if (

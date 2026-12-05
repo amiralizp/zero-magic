@@ -23,7 +23,7 @@ from sqlalchemy.engine import Engine
 
 from ..actors import SEED_ACTORS
 from ..config import Settings
-from ..records import CardRecord, CommentRecord, PRDRecord, UserRecord
+from ..records import CardRecord, CommentRecord, InviteRecord, PRDRecord, UserRecord
 from ..repositories.errors import RepositoryIntegrityError, RepositoryNotFoundError
 from ..schemas.actors import Actor, ActorRole
 from ..schemas.cards import Stage
@@ -158,6 +158,20 @@ class PostgresRepository:
             ).fetchall()
         return [Actor(id=r[0], display_name=r[1], role=ActorRole(r[2]), is_admin=bool(r[3])) for r in rows]
 
+    def create_actor(self, *, actor_id: str, display_name: str, role: ActorRole, is_admin: bool = False) -> Actor:
+        with self._conn() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO actors (id, display_name, role, is_admin) VALUES (:id, :dn, :role, :is_admin)"
+                ),
+                {"id": actor_id, "dn": display_name, "role": role.value, "is_admin": bool(is_admin)},
+            )
+            conn.commit()
+        actor = self.get_actor(actor_id)
+        if actor is None:
+            raise RuntimeError(f"actor {actor_id!r} vanished after insert")
+        return actor
+
     # -- users -----------------------------------------------------------
 
     def create_user(
@@ -231,6 +245,150 @@ class PostgresRepository:
                 )
             ).fetchall()
         return [self._user(row) for row in rows]
+
+    def update_user_password(self, actor_id: str, password_hash: str) -> UserRecord | None:
+        with self._conn() as conn:
+            conn.execute(
+                text("UPDATE users SET password_hash = :ph WHERE actor_id = :aid"),
+                {"ph": password_hash, "aid": actor_id},
+            )
+            conn.commit()
+        return self.get_user_by_actor_id(actor_id)
+
+    # -- invites ---------------------------------------------------------
+
+    def create_invite(
+        self,
+        *,
+        token_hash: str,
+        role: ActorRole,
+        is_admin: bool,
+        created_by: str,
+        expires_at: datetime,
+    ) -> InviteRecord:
+        invite_id = self._new_id("inv", "invites")
+        now = _utcnow()
+        with self._conn() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO invites (id, token_hash, role, is_admin, created_by, expires_at, used_at, used_by, created_at) "
+                    "VALUES (:id, :token_hash, :role, :is_admin, :created_by, :expires_at, NULL, NULL, :created_at)"
+                ),
+                {
+                    "id": invite_id,
+                    "token_hash": token_hash,
+                    "role": role.value,
+                    "is_admin": bool(is_admin),
+                    "created_by": created_by,
+                    "expires_at": expires_at,
+                    "created_at": now,
+                },
+            )
+            conn.commit()
+        inv = self.get_invite_by_token_hash(token_hash)
+        if inv is None:
+            raise RuntimeError("invite vanished after insert")
+        return inv
+
+    def get_invite_by_token_hash(self, token_hash: str) -> InviteRecord | None:
+        with self._conn() as conn:
+            row = conn.execute(
+                text(
+                    "SELECT id, token_hash, role, is_admin, created_by, expires_at, used_at, used_by, created_at "
+                    "FROM invites WHERE token_hash = :th"
+                ),
+                {"th": token_hash},
+            ).fetchone()
+        return None if row is None else self._invite(row)
+
+    def mark_invite_used(self, invite_id: str, *, used_by: str, used_at: datetime) -> InviteRecord | None:
+        with self._conn() as conn:
+            res = conn.execute(
+                text("UPDATE invites SET used_at = :ua, used_by = :ub WHERE id = :id AND used_at IS NULL"),
+                {"ua": used_at, "ub": used_by, "id": invite_id},
+            )
+            conn.commit()
+            if res.rowcount == 0:
+                # either not found or already used
+                existing = conn.execute(
+                    text("SELECT id FROM invites WHERE id = :id"), {"id": invite_id}
+                ).fetchone()
+                if existing is None:
+                    return None
+                return self._get_invite_by_id(invite_id)
+        return self._get_invite_by_id(invite_id)
+
+    def _get_invite_by_id(self, invite_id: str) -> InviteRecord | None:
+        with self._conn() as conn:
+            row = conn.execute(
+                text(
+                    "SELECT id, token_hash, role, is_admin, created_by, expires_at, used_at, used_by, created_at "
+                    "FROM invites WHERE id = :id"
+                ),
+                {"id": invite_id},
+            ).fetchone()
+        return None if row is None else self._invite(row)
+
+    def accept_invite(
+        self,
+        *,
+        token_hash: str,
+        username: str,
+        display_name: str,
+        password_hash: str,
+        now: datetime,
+    ) -> tuple[InviteRecord, UserRecord]:
+        with self._conn() as conn:
+            inv_row = conn.execute(
+                text(
+                    "SELECT id, token_hash, role, is_admin, created_by, expires_at, used_at, used_by, created_at "
+                    "FROM invites WHERE token_hash = :th FOR UPDATE"
+                ),
+                {"th": token_hash},
+            ).fetchone()
+            if inv_row is None:
+                raise RepositoryNotFoundError("invite not found")
+            inv = self._invite(inv_row)
+            if inv.used_at is not None:
+                raise RepositoryIntegrityError("invite used")
+            if inv.expires_at <= now:
+                raise RepositoryIntegrityError("invite expired")
+            existing_user = conn.execute(text("SELECT 1 FROM users WHERE username = :u"), {"u": username}).fetchone()
+            if existing_user is not None:
+                raise RepositoryIntegrityError("username taken")
+            actor_id = f"{inv.role.value}:{username}"
+            existing_actor = conn.execute(text("SELECT 1 FROM actors WHERE id = :id"), {"id": actor_id}).fetchone()
+            if existing_actor is not None:
+                raise RepositoryIntegrityError("actor exists")
+            conn.execute(
+                text("INSERT INTO actors (id, display_name, role, is_admin) VALUES (:id, :dn, :role, :is_admin)"),
+                {"id": actor_id, "dn": display_name, "role": inv.role.value, "is_admin": bool(inv.is_admin)},
+            )
+            user_id = self._new_id("usr", "users")
+            conn.execute(
+                text(
+                    "INSERT INTO users (id, username, password_hash, role, actor_id, created_at) "
+                    "VALUES (:id, :username, :password_hash, :role, :actor_id, :created_at)"
+                ),
+                {
+                    "id": user_id,
+                    "username": username,
+                    "password_hash": password_hash,
+                    "role": inv.role.value,
+                    "actor_id": actor_id,
+                    "created_at": now,
+                },
+            )
+            conn.execute(
+                text("UPDATE invites SET used_at = :ua, used_by = :ub WHERE id = :id AND used_at IS NULL"),
+                {"ua": now, "ub": actor_id, "id": inv.id},
+            )
+            conn.commit()
+        updated_inv = self._get_invite_by_id(inv.id)
+        user = self.get_user_by_username(username)
+        if updated_inv is None or user is None:
+            raise RuntimeError("invite acceptance state missing")
+        return updated_inv, user
 
     # -- cards -----------------------------------------------------------
 
@@ -640,6 +798,20 @@ class PostgresRepository:
             role=ActorRole(row[3]),
             actor_id=row[4],
             created_at=_aware(row[5]),
+        )
+
+    @staticmethod
+    def _invite(row: Any) -> InviteRecord:
+        return InviteRecord(
+            id=row[0],
+            token_hash=row[1],
+            role=ActorRole(row[2]),
+            is_admin=bool(row[3]),
+            created_by=row[4],
+            expires_at=_aware(row[5]),
+            used_at=_aware(row[6]) if row[6] is not None else None,
+            used_by=row[7],
+            created_at=_aware(row[8]),
         )
 
     @staticmethod

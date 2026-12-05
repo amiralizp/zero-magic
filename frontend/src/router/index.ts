@@ -11,6 +11,12 @@ const router = createRouter({
       meta: { public: true },
     },
     {
+      path: '/invite/:token',
+      name: 'accept-invite',
+      component: () => import('@/views/AcceptInviteView.vue'),
+      meta: { public: true },
+    },
+    {
       path: '/',
       name: 'board',
       component: () => import('@/views/BoardView.vue'),

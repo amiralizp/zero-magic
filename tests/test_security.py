@@ -123,6 +123,13 @@ def _post_chat_confirm(client: Any) -> tuple[str, dict[str, Any]]:
     )
     return "/api/v1/chat/confirm", {"json": {"token": signed["token"], "arguments": args}}
 
+def _post_change_password(client: Any) -> tuple[str, dict[str, Any]]:
+    return "/api/v1/auth/change-password", {"json": {"current_password": "test-human-password-not-a-secret", "new_password": "new-strong-password-123"}}
+
+
+def _post_invite(client: Any) -> tuple[str, dict[str, Any]]:
+    return "/api/v1/auth/invites", {"json": {"role": "human", "is_admin": False, "expires_in_hours": 48}}
+
 
 PROTECTED = (
     RouteCase("get-actors", "GET", "/api/v1/actors", lambda c: ("/api/v1/actors", {}), 200),
@@ -181,6 +188,21 @@ PROTECTED = (
         _post_chat_confirm,
         200,
         "forbidden",
+    ),
+    RouteCase(
+        "post-change-password",
+        "POST",
+        "/api/v1/auth/change-password",
+        _post_change_password,
+        200,
+    ),
+    RouteCase(
+        "post-invite",
+        "POST",
+        "/api/v1/auth/invites",
+        _post_invite,
+        200,
+        "admin_only",
     ),
 )
 
@@ -265,7 +287,11 @@ def security_client(monkeypatch: Any) -> Any:
 
 def test_security_table_covers_every_protected_operation(security_client: Any) -> None:
     spec = security_client.get("/openapi.json").json()
-    public = {("get", "/api/v1/health"), ("post", "/api/v1/auth/login")}
+    public = {
+        ("get", "/api/v1/health"),
+        ("post", "/api/v1/auth/login"),
+        ("post", "/api/v1/auth/accept-invite"),
+    }
     actual = {
         (method.lower(), path)
         for path, operations in spec["paths"].items()

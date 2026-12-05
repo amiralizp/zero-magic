@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from ..actors import SEED_ACTORS
-from ..records import CardRecord, CommentRecord, PRDRecord, UserRecord
+from ..records import CardRecord, CommentRecord, InviteRecord, PRDRecord, UserRecord
 from ..repositories.errors import RepositoryIntegrityError, RepositoryNotFoundError
 from ..schemas.actors import Actor, ActorRole
 from ..schemas.cards import Stage
@@ -42,6 +42,7 @@ class InMemoryRepository:
         self.comments: dict[str, CommentRecord] = {}
         self.prds: dict[str, PRDRecord] = {}
         self.users: dict[str, UserRecord] = {}
+        self.invites: dict[str, InviteRecord] = {}
         self.audit_log: list[dict[str, object]] = []
 
     # -- actors ---------------------------------------------------------
@@ -99,6 +100,130 @@ class InMemoryRepository:
     def list_users(self) -> list[UserRecord]:
         with self._lock:
             return sorted(self.users.values(), key=lambda user: user.username)
+
+    def update_user_password(self, actor_id: str, password_hash: str) -> UserRecord | None:
+        with self._lock:
+            user = next((u for u in self.users.values() if u.actor_id == actor_id), None)
+            if user is None:
+                return None
+            updated = UserRecord(
+                id=user.id,
+                username=user.username,
+                password_hash=password_hash,
+                role=user.role,
+                actor_id=user.actor_id,
+                created_at=user.created_at,
+            )
+            self.users[user.id] = updated
+            return updated
+
+    # -- invites --------------------------------------------------------
+
+    def create_actor(self, *, actor_id: str, display_name: str, role: ActorRole, is_admin: bool = False) -> Actor:
+        with self._lock:
+            if actor_id in self.actors:
+                raise RepositoryIntegrityError(f"duplicate actor: {actor_id!r}")
+            actor = Actor(id=actor_id, display_name=display_name, role=role, is_admin=is_admin)
+            self.actors[actor_id] = actor
+            return actor
+
+    def create_invite(
+        self,
+        *,
+        token_hash: str,
+        role: ActorRole,
+        is_admin: bool,
+        created_by: str,
+        expires_at: datetime,
+    ) -> InviteRecord:
+        with self._lock:
+            if any(i.token_hash == token_hash for i in self.invites.values()):
+                raise RepositoryIntegrityError("duplicate invite token hash")
+            record = InviteRecord(
+                id=self._new_id("inv", self.invites),
+                token_hash=token_hash,
+                role=role,
+                is_admin=is_admin,
+                created_by=created_by,
+                expires_at=expires_at,
+                used_at=None,
+                used_by=None,
+                created_at=utcnow(),
+            )
+            self.invites[record.id] = record
+            return record
+
+    def get_invite_by_token_hash(self, token_hash: str) -> InviteRecord | None:
+        with self._lock:
+            return next((i for i in self.invites.values() if i.token_hash == token_hash), None)
+
+    def mark_invite_used(self, invite_id: str, *, used_by: str, used_at: datetime) -> InviteRecord | None:
+        with self._lock:
+            inv = self.invites.get(invite_id)
+            if inv is None:
+                return None
+            if inv.used_at is not None:
+                return inv
+            updated = InviteRecord(
+                id=inv.id,
+                token_hash=inv.token_hash,
+                role=inv.role,
+                is_admin=inv.is_admin,
+                created_by=inv.created_by,
+                expires_at=inv.expires_at,
+                used_at=used_at,
+                used_by=used_by,
+                created_at=inv.created_at,
+            )
+            self.invites[invite_id] = updated
+            return updated
+
+    def accept_invite(
+        self,
+        *,
+        token_hash: str,
+        username: str,
+        display_name: str,
+        password_hash: str,
+        now: datetime,
+    ) -> tuple[InviteRecord, UserRecord]:
+        with self._lock:
+            inv = next((i for i in self.invites.values() if i.token_hash == token_hash), None)
+            if inv is None:
+                raise RepositoryNotFoundError("invite not found")
+            if inv.used_at is not None:
+                raise RepositoryIntegrityError("invite used")
+            if inv.expires_at <= now:
+                raise RepositoryIntegrityError("invite expired")
+            if any(u.username == username for u in self.users.values()):
+                raise RepositoryIntegrityError("username taken")
+            actor_id = f"{inv.role.value}:{username}"
+            if actor_id in self.actors:
+                raise RepositoryIntegrityError("actor exists")
+            actor = Actor(id=actor_id, display_name=display_name, role=inv.role, is_admin=inv.is_admin)
+            self.actors[actor_id] = actor
+            user = UserRecord(
+                id=self._new_id("usr", self.users),
+                username=username,
+                password_hash=password_hash,
+                role=inv.role,
+                actor_id=actor_id,
+                created_at=now,
+            )
+            self.users[user.id] = user
+            updated_inv = InviteRecord(
+                id=inv.id,
+                token_hash=inv.token_hash,
+                role=inv.role,
+                is_admin=inv.is_admin,
+                created_by=inv.created_by,
+                expires_at=inv.expires_at,
+                used_at=now,
+                used_by=actor_id,
+                created_at=inv.created_at,
+            )
+            self.invites[inv.id] = updated_inv
+            return updated_inv, user
 
     # -- cards ----------------------------------------------------------
 

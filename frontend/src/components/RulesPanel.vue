@@ -1,15 +1,86 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
+import Checkbox from 'primevue/checkbox'
 import { useMetaStore } from '@/stores/meta'
 import { useActorsStore } from '@/stores/actors'
 import { useAuthStore } from '@/stores/auth'
+import { client } from '@/api/client'
 
 const meta = useMetaStore()
 const actors = useActorsStore()
 const auth = useAuthStore()
+const toast = useToast()
+
+const isAdmin = computed(() => Boolean(auth.user?.is_admin))
+const showInviteDialog = ref(false)
+const inviteForm = ref({ role: 'human' as 'human' | 'agent', isAdmin: false, expiresInHours: 48 })
+const inviteSaving = ref(false)
+const inviteError = ref<string | null>(null)
+const inviteResult = ref<{ token: string; expires_at: string; role: string; is_admin: boolean } | null>(null)
+
+const roleOptions = [
+  { label: 'کاربر انسانی', value: 'human' },
+  { label: 'عامل هوشمند', value: 'agent' },
+]
+
+function openInviteDialog() {
+  inviteForm.value = { role: 'human', isAdmin: false, expiresInHours: 48 }
+  inviteError.value = null
+  inviteResult.value = null
+  showInviteDialog.value = true
+}
+void [isAdmin, openInviteDialog];
+
+async function createInvite() {
+  inviteError.value = null
+  inviteResult.value = null
+  inviteSaving.value = true
+  try {
+    const body = {
+      role: inviteForm.value.role,
+      is_admin: inviteForm.value.role === 'human' ? inviteForm.value.isAdmin : false,
+      expires_in_hours: inviteForm.value.expiresInHours,
+    }
+    const { data, error, response } = await client.post({
+      url: '/api/v1/auth/invites',
+      body,
+    })
+    if (error || !data) {
+      const msg = (error as any)?.error?.message || 'ایجاد لینک دعوت ناموفق بود.'
+      if (response?.status === 403) inviteError.value = 'فقط مدیر سیستم می‌تواند لینک دعوت ایجاد کند.'
+      else inviteError.value = String(msg)
+      return
+    }
+    inviteResult.value = data as any
+    toast.add({ severity: 'success', summary: 'لینک دعوت ایجاد شد', life: 2500 })
+  } catch {
+    inviteError.value = 'خطا در ارتباط با سرور.'
+  } finally {
+    inviteSaving.value = false
+  }
+}
+
+function inviteLink(token: string) {
+  return `${window.location.origin}/invite/${token}`
+}
+
+async function copyInviteLink() {
+  if (!inviteResult.value?.token) return
+  try {
+    await navigator.clipboard.writeText(inviteLink(inviteResult.value.token))
+    toast.add({ severity: 'success', summary: 'لینک کپی شد', life: 2000 })
+  } catch {
+    toast.add({ severity: 'warn', summary: 'کپی خودکار انجام نشد', detail: 'لینک را به‌صورت دستی کپی کنید.', life: 3500 })
+  }
+}
 
 onMounted(() => {
   void meta.fetchMeta()
@@ -214,5 +285,39 @@ const nameOrigin: Record<string, string> = {
         </table>
       </div>
     </div>
+
+    <Dialog v-model:visible="showInviteDialog" modal header="دعوت کاربر جدید" :style="{ width: 'min(640px, 96vw)' }">
+      <div class="flex flex-col gap-4">
+        <Message v-if="inviteError" severity="error" :closable="false">{{ inviteError }}</Message>
+
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium">نقش کاربر</span>
+          <Select v-model="inviteForm.role" :options="roleOptions" option-label="label" option-value="value" class="w-full" :disabled="inviteSaving" />
+        </label>
+
+        <label v-if="inviteForm.role === 'human'" class="flex items-center gap-2">
+          <Checkbox v-model="inviteForm.isAdmin" :binary="true" input-id="invite-admin" :disabled="inviteSaving" />
+          <span for="invite-admin" class="text-sm">دسترسی مدیر سیستم</span>
+        </label>
+
+        <div class="text-xs" style="color: var(--color-text-muted);">لینک دعوت به‌صورت یک‌بارمصرف است و پس از انقضا یا استفاده معتبر نخواهد بود.</div>
+
+        <div v-if="inviteResult" class="rounded-lg border p-3 flex flex-col gap-2" style="border-color: var(--color-border); background: var(--surface-muted);">
+          <div class="text-sm font-medium">لینک دعوت (یک‌بار نمایش)</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <InputText :model-value="inviteLink(inviteResult.token)" readonly class="w-full" dir="ltr" />
+            <Button label="کپی لینک" icon="pi pi-copy" severity="secondary" @click="copyInviteLink" />
+          </div>
+          <div class="text-xs" style="color: var(--color-text-muted);">
+            نقش: {{ inviteResult.role === 'agent' ? 'عامل هوشمند' : (inviteResult.is_admin ? 'مدیر سیستم' : 'کاربر انسانی') }}
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <Button type="button" label="بستن" severity="secondary" text :disabled="inviteSaving" @click="showInviteDialog = false" />
+          <Button type="button" label="ایجاد لینک دعوت" icon="pi pi-link" :loading="inviteSaving" :disabled="inviteSaving" @click="createInvite" />ite" />
+        </div>
+      </div>
+    </Dialog>
   </div>
 </template>

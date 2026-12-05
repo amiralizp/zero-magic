@@ -61,3 +61,18 @@ class UserRecord:
     role: ActorRole
     actor_id: str
     created_at: datetime
+
+
+@dataclass
+class InviteRecord:
+    """A one-time invite. Only token_hash is stored; raw token is shown once."""
+
+    id: str
+    token_hash: str
+    role: ActorRole
+    is_admin: bool
+    created_by: str
+    expires_at: datetime
+    used_at: datetime | None
+    used_by: str | None
+    created_at: datetime

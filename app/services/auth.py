@@ -13,6 +13,7 @@ list on decode, so HS256 is hard-coded here and never taken from the token.
 
 from __future__ import annotations
 
+import hashlib
 import secrets
 import uuid
 from collections.abc import Mapping
@@ -27,7 +28,7 @@ from ..actors import AGENT_BUILDER, HUMAN_ADA, SEED_ACTORS
 from ..domain_errors import AppError
 from ..records import UserRecord
 from ..repositories.factory import Repository
-from ..schemas.actors import ActorRole
+from ..schemas.actors import Actor, ActorRole
 from . import audit as audit_svc
 
 ALGORITHM = "HS256"
@@ -258,3 +259,107 @@ def bootstrap_users(
             )
         )
     return created
+
+
+def _hash_invite_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def change_password(
+    store: Repository,
+    *,
+    actor_id: str,
+    current_password: str,
+    new_password: str,
+) -> None:
+    if len(new_password) < 8:
+        raise AppError(status_code=422, code="invalid_payload", message="New password must be at least 8 characters.")
+    user = store.get_user_by_actor_id(actor_id)
+    if user is None:
+        raise AppError(status_code=401, code="invalid_token", message="The token names an unknown actor.", headers={"WWW-Authenticate": "Bearer"})
+    if not verify_password(user.password_hash, current_password):
+        raise AppError(status_code=400, code="invalid_current_password", message="Current password is incorrect.")
+    updated = store.update_user_password(actor_id, hash_password(new_password))
+    if updated is None:
+        raise AppError(status_code=401, code="invalid_token", message="The token names an unknown actor.", headers={"WWW-Authenticate": "Bearer"})
+    audit_svc.emit(actor_id=actor_id, token_id=None, action="auth.password_changed", resource_type="user", resource_id=user.id)
+
+
+def create_invite(
+    store: Repository,
+    *,
+    actor: "Actor",
+    role: ActorRole,
+    is_admin: bool,
+    expires_in_hours: int = 48,
+) -> dict[str, object]:
+    # only admins may create invites
+    if not getattr(actor, "is_admin", False):
+        raise AppError(status_code=403, code="admin_only", message="Only an admin may create invites.")
+    if is_admin and role is not ActorRole.HUMAN:
+        raise AppError(status_code=422, code="invalid_payload", message="Admin invites must have role human.")
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = _hash_invite_token(raw_token)
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(hours=expires_in_hours)
+    invite = store.create_invite(
+        token_hash=token_hash,
+        role=role,
+        is_admin=bool(is_admin),
+        created_by=actor.id,
+        expires_at=expires_at,
+    )
+    audit_svc.emit(actor_id=actor.id, token_id=None, action="auth.invite_created", resource_type="invite", resource_id=invite.id, after={"role": role.value, "is_admin": bool(is_admin)})
+    return {
+        "invite_id": invite.id,
+        "token": raw_token,
+        "expires_at": invite.expires_at,
+        "role": invite.role,
+        "is_admin": invite.is_admin,
+    }
+
+
+def accept_invite(
+    store: Repository,
+    *,
+    token: str,
+    username: str,
+    display_name: str,
+    password: str,
+) -> dict[str, object]:
+    if len(password) < 8:
+        raise AppError(status_code=422, code="invalid_payload", message="Password must be at least 8 characters.")
+    token_hash = _hash_invite_token(token)
+    now = datetime.now(timezone.utc)
+    try:
+        invite, user = store.accept_invite(
+            token_hash=token_hash,
+            username=username,
+            display_name=display_name,
+            password_hash=hash_password(password),
+            now=now,
+        )
+    except Exception as exc:
+        from ..repositories.errors import RepositoryIntegrityError, RepositoryNotFoundError
+        if isinstance(exc, RepositoryNotFoundError):
+            raise AppError(status_code=404, code="invite_not_found", message="Invite not found or invalid.") from exc
+        if isinstance(exc, RepositoryIntegrityError):
+            msg = str(exc)
+            if "used" in msg:
+                raise AppError(status_code=400, code="invite_used", message="This invite has already been used.") from exc
+            if "expired" in msg:
+                raise AppError(status_code=400, code="invite_expired", message="This invite has expired.") from exc
+            if "username" in msg:
+                raise AppError(status_code=409, code="username_taken", message="This username is already taken.") from exc
+            if "actor" in msg:
+                raise AppError(status_code=409, code="actor_exists", message="An actor with this identity already exists.") from exc
+            raise AppError(status_code=400, code="invite_invalid", message="Invite could not be accepted.") from exc
+        raise
+    audit_svc.emit(actor_id=user.actor_id, token_id=None, action="auth.invite_accepted", resource_type="invite", resource_id=invite.id, after={"actor_id": user.actor_id})
+    return {
+        "ok": True,
+        "actor_id": user.actor_id,
+        "username": user.username,
+        "role": user.role,
+        "is_admin": bool(getattr(invite, "is_admin", False)),
+    }
