@@ -297,3 +297,26 @@ def test_bootstrap_creates_six_users_and_is_idempotent():
     again = bootstrap_users(store, passwords={})
     assert again == []
     assert len(store.list_users()) == 6
+
+
+def test_old_token_rejected_after_password_change():
+    client = make_client(auth=False)
+    login = _login(client, "ada", TEST_HUMAN_PASSWORD)
+    assert login.status_code == 200
+    old_token = login.json()["access_token"]
+    auth = {"Authorization": f"Bearer {old_token}"}
+
+    changed = client.post(
+        "/api/v1/auth/change-password",
+        headers=auth,
+        json={"current_password": TEST_HUMAN_PASSWORD, "new_password": "new-password-123"},
+    )
+    assert changed.status_code == 200
+
+    me = client.get("/api/v1/auth/me", headers=auth)
+    assert me.status_code == 401
+    assert me.json()["error"]["code"] == "invalid_token"
+
+    # New login works with new password.
+    relogin = _login(client, "ada", "new-password-123")
+    assert relogin.status_code == 200

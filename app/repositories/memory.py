@@ -117,6 +117,7 @@ class InMemoryRepository:
                 role=user.role,
                 actor_id=user.actor_id,
                 created_at=user.created_at,
+                token_version=int(getattr(user, "token_version", 1)) + 1,
             )
             self.users[user.id] = updated
             return updated
