@@ -43,3 +43,18 @@ def test_meta_top_level_keys(client):
         "prompt_versions",
         "limits",
     }
+
+def test_health_trimmed_in_production():
+    from tests.helpers import make_client
+    client = make_client(auth=False, environment="production")
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_settings_default_env_is_production_when_unset(monkeypatch):
+    monkeypatch.delenv("APP_ENV", raising=False)
+    import app.config as cfg
+    monkeypatch.setattr(cfg, "load_dotenv", lambda *a, **k: None)
+    s = cfg.Settings.from_env()
+    assert s.environment == "production"
