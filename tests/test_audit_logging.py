@@ -89,3 +89,38 @@ def test_no_secrets_in_emitted_logs(caplog, monkeypatch):
     assert "test-human-password-not-a-secret" not in blob
     assert secret not in blob
     assert "gsk_test_secret_key" not in blob
+
+
+def test_audit_logger_configured_and_emits_without_manual_setlevel():
+    # N-1: app startup configures gantry.audit; tests should not need setLevel(INFO).
+    from app.services import audit as audit_svc
+
+    # simulate fresh process state
+    audit_svc.logger.setLevel(logging.NOTSET)
+    audit_svc.logger.handlers = [h for h in audit_svc.logger.handlers if not getattr(h, "_gantry_audit", False)]
+
+    make_client()  # create_app() configures audit logging
+
+    assert audit_svc.logger.isEnabledFor(logging.INFO)
+    assert any(getattr(h, "_gantry_audit", False) for h in audit_svc.logger.handlers)
+
+    records: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    capture = _Capture(level=logging.INFO)
+    audit_svc.logger.addHandler(capture)
+    try:
+        audit_svc.emit(
+            actor_id="human:ada",
+            token_id="tok_test",
+            action="test.emitted",
+            resource_type="test",
+            resource_id="x1",
+        )
+    finally:
+        audit_svc.logger.removeHandler(capture)
+
+    assert any('"action":"test.emitted"' in r for r in records)
