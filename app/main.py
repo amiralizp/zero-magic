@@ -187,6 +187,12 @@ def create_app(
         name="chat-assets",
     )
 
+    app.mount(
+        "/vendor",
+        StaticFiles(directory=WEB_DIR / "vendor"),
+        name="vendor-assets",
+    )
+
     @app.get("/console", include_in_schema=False)
     async def console() -> FileResponse:
         """A small, build-free console so the API can be used by hand."""
