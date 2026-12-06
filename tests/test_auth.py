@@ -247,6 +247,15 @@ def test_login_ip_rate_limit_blocks_one_host_trying_many_usernames():
     assert _login(client, "human:grace", "wrong-password", client=("10.0.0.10", 50000)).status_code == 401
 
 
+def test_repeated_valid_logins_do_not_hit_lockout():
+    client = make_client(auth=False, login_rate_limit=2, login_ip_rate_limit=100)
+    # Successful logins must not count toward the lockout limit.
+    for _ in range(5):
+        ok = _login(client, "ada", TEST_HUMAN_PASSWORD)
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["access_token"]
+
+
 def test_role_change_in_repository_invalidates_existing_token():
     client = make_client(auth=False)
     token = _login(client, "ada", TEST_HUMAN_PASSWORD).json()["access_token"]
