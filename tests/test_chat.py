@@ -284,9 +284,9 @@ def test_chat_cannot_bypass_human_only(monkeypatch):
         headers=helpers.headers(helpers.AGENT),
         json={"token": proposal["token"]},
     )
-    assert confirm.status_code == 200
-    assert confirm.json()["ok"] is False
-    assert confirm.json()["code"] == "human_only"
+    # N-8: refused confirmed actions return 403/409 (not 200 ok:false).
+    assert confirm.status_code == 403
+    assert confirm.json()["error"]["code"] == "human_only"
     assert client.get("/api/v1/cards").json()["items"] == []
 
 

@@ -168,12 +168,16 @@ def confirm_and_execute(
     proposals: UsedProposalStore,
 ) -> dict[str, Any]:
     from .chat_agent import WRITE_TOOLS, execute_tool
+    from ..domain_errors import AppError
 
     claims = verify_proposal(token, jwt_secret=settings.jwt_secret)
     if claims.actor_id != actor.id:
         raise PermissionError("forbidden")
     if claims.tool not in WRITE_TOOLS:
         raise ValueError("unknown tool")
+    # N-8: check replay before argument lookup so used proposals return 409, not 422.
+    if proposals.is_used(claims.proposal_id):
+        raise RuntimeError("proposal used")
     pending = proposals.get(claims.proposal_id)
     resolved_args = arguments if arguments is not None else (pending.arguments if pending else None)
     if resolved_args is None:
@@ -182,4 +186,18 @@ def confirm_and_execute(
         raise ValueError("arguments mismatch")
     if not proposals.mark_used(claims.proposal_id, claims.exp):
         raise RuntimeError("proposal used")
-    return execute_tool(store, actor, claims.tool, resolved_args, settings=settings)
+    result = execute_tool(store, actor, claims.tool, resolved_args, settings=settings)
+    if isinstance(result, dict) and not result.get("ok", False):
+        code = str(result.get("code") or "action_refused")
+        message = str(result.get("message") or "Action was refused.")
+        status = 403 if code in {
+            "forbidden", "human_only", "admin_only", "agent_not_allowed",
+            "not_assignee", "self_validation_blocked", "missing_actor",
+        } else 409
+        # preserve 404-ish codes if present
+        if code in {"card_not_found", "prd_not_found"}:
+            status = 404
+        if code == "invalid_payload":
+            status = 422
+        raise AppError(status_code=status, code=code, message=message)
+    return result
