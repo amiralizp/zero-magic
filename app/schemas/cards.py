@@ -25,7 +25,7 @@ MAX_CRITERIA = 5
 MAX_SCOPE_ITEMS = 10
 MAX_CRITERION_LENGTH = 300
 MAX_SCOPE_ITEM_LENGTH = 200
-_INVISIBLE_CHARS = frozenset("\u200b\u200c\u200d\u2060\ufeff\u3164\u115f\u1160\u180e")
+_INVISIBLE_CHARS = frozenset("\u200b\u200c\u200d\u2060\ufeff\u3164\u115f\u1160\u180e\u2800")
 
 
 class Stage(str, Enum):
@@ -88,9 +88,13 @@ class CardCreate(BaseModel):
     out_of_scope: list[str] = Field(default_factory=list, max_length=MAX_SCOPE_ITEMS)
     assignee_id: str | None = Field(default=None, max_length=80)
 
-    @field_validator("title", "goal")
+    @field_validator("title", "goal", mode="before")
     @classmethod
-    def _text(cls, value: str) -> str:
+    def _text(cls, value: object) -> object:
+        if value is None:
+            return value
+        if not isinstance(value, str):
+            return value
         return _clean_text(value)
 
     @field_validator("acceptance_criteria")
@@ -119,10 +123,14 @@ class CardUpdate(BaseModel):
     )
     expected_version: int | None = Field(default=None, ge=1)
 
-    @field_validator("title", "goal")
+    @field_validator("title", "goal", mode="before")
     @classmethod
-    def _text(cls, value: str | None) -> str | None:
-        return None if value is None else _clean_text(value)
+    def _text(cls, value: object) -> object:
+        if value is None:
+            return value
+        if not isinstance(value, str):
+            return value
+        return _clean_text(value)
 
     @field_validator("acceptance_criteria")
     @classmethod

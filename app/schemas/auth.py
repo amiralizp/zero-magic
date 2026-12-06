@@ -5,9 +5,27 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .actors import ActorRole
+
+_INVISIBLE_CHARS = frozenset("​‌‍⁠﻿ㅤᅟᅠ᠎⠀")
+
+
+def _clean_visible_text(value: str, *, field_name: str = "value") -> str:
+    cleaned = value.strip()
+    visible = "".join(ch for ch in cleaned if ch not in _INVISIBLE_CHARS).strip()
+    if not visible:
+        raise ValueError(f"{field_name} must contain visible characters")
+    return cleaned
+
+
+def _clean_password(value: str) -> str:
+    # Passwords may contain spaces, but must not be whitespace/invisible-only.
+    visible = "".join(ch for ch in value if ch not in _INVISIBLE_CHARS and not ch.isspace())
+    if not visible:
+        raise ValueError("password must contain visible non-whitespace characters")
+    return value
 
 
 class LoginRequest(BaseModel):
@@ -41,6 +59,11 @@ class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=200)
     new_password: str = Field(min_length=8, max_length=200)
 
+    @field_validator("new_password")
+    @classmethod
+    def _new_password(cls, value: str) -> str:
+        return _clean_password(value)
+
 
 class ChangePasswordResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -73,6 +96,18 @@ class AcceptInviteRequest(BaseModel):
     username: str = Field(min_length=3, max_length=80, pattern=r"^[A-Za-z0-9._-]+$")
     display_name: str = Field(min_length=1, max_length=80)
     password: str = Field(min_length=8, max_length=200)
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def _display_name(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        return _clean_visible_text(value, field_name="display_name")
+
+    @field_validator("password")
+    @classmethod
+    def _password(cls, value: str) -> str:
+        return _clean_password(value)
 
 
 class AcceptInviteResponse(BaseModel):
