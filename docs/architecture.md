@@ -419,20 +419,20 @@ global patching is needed.
 The two `GANTRY_*_PASSWORD` variables are read by the user-run bootstrap script,
 not by the app; no credential is compiled into the server.
 
-## 12. Security checklist (OWASP API Top 10, 2025)
+## 12. Security checklist (OWASP Top 10:2025)
 
 | ID | Risk | Gantry position | Gap / next step |
 | --- | --- | --- | --- |
 | A01 | Broken Access Control | Roles are checked in services on every call; agents never reach `done`; default deny | None |
-| A02 | Security Misconfiguration | Single CORS origin, no debug flag, `.env` gitignored; `/docs`, `/redoc`, `/openapi.json` disabled outside local/dev; web responses set nosniff, DENY frame, no-referrer, CSP | Add security headers at the proxy |
-| A03 | Software Supply Chain Failures | Versions pinned in `requirements.txt`; no unverified external CDN scripts/styles in web pages (SRI or local assets) | Nine spec questions remain open |
+| A02 | Security Misconfiguration | Single CORS origin, no debug flag, `.env` gitignored; `/docs`, `/redoc`, `/openapi.json` disabled outside local/dev; app-level security headers (nosniff, DENY frame, no-referrer, CSP) on web responses; `APP_ENV` defaults to `production` when unset and local dev scripts (`.env`, `scripts/start-gantry.ps1`) set development explicitly | Add security headers at the proxy |
+| A03 | Software Supply Chain Failures | Versions pinned in `requirements.txt`; frontend deps audited in CI (`npm audit --audit-level=high`); no unverified external CDN scripts/styles in web pages (Bootstrap Icons vendored under `app/web/vendor/`, SRI/local assets) | Nine spec questions remain open |
 | A04 | Cryptographic Failures | Argon2id-hashed passwords; `JWT_SECRET` only in `.env`; placeholder/weak secrets rejected at startup/auth path (500 `auth_misconfigured`, no detail) | Nine spec questions remain open |
 | A05 | Injection | Parameterised queries only; `app/ai/safety.py` scans model prompts | None |
 | A06 | Insecure Design | The builder cannot validate its own card; no design-level bypass; chat write tools return signed proposals and execute only after human confirmation via `/api/v1/chat/confirm`; chat input/models/tokens/rate are limited; breakdown skips duplicate titles on repeat; PATCH supports optimistic `expected_version` (409 on conflict); card search normalizes Arabic/Persian variants; console user text uses `dir="auto"` | Z-1, Z-2, Z-7, Z-8, Z-9 fixed; remaining gaps: nine spec questions remain open |
 | A07 | Authentication Failures | Hashed login, expiring tokens, per-client-IP and per-username-and-IP login rate limits, browser token kept only in memory (no localStorage), role read from repository on every request; unknown-user login does dummy argon2 verify | Week 7: Redis limiter shared across workers |
 | A08 | Software or Data Integrity Failures | Alembic migrations only; no backup endpoint | Verify a backup before restore |
-| A09 | Security Logging and Alerting Failures | Structured JSON audit logs (`gantry.audit`) record mutating actions with `actor_id`, `token_id` (JWT `jti`, or `None`), `action`, `resource_type`, `resource_id`, UTC ISO-8601 `timestamp`, and `before`/`after` summaries for edits/transitions; covers card/comment/PRD writes, login success/failure, and 429 rate-limit hits; raw JWT/password/secrets are never logged | None |
-| A10 | Mishandling of Exceptional Conditions | Uniform error envelope; `details` carries no file paths or SQL; chat error frames/logs do not expose raw upstream/exception text | Z-1, Z-2 remain open; nine spec questions remain open |
+| A09 | Security Logging and Alerting Failures | Configured `gantry.audit` logger emits structured JSON (actor_id, token_id/JWT jti or `None`, action, resource_type, resource_id, UTC ISO-8601 timestamp, before/after summaries) for mutating actions, login success/failure, and 429 rate-limit hits; DB audit table (`audit_log`) records repository audit entries; raw JWT/password/secrets are never logged | None |
+| A10 | Mishandling of Exceptional Conditions | Uniform error envelope; `details` carries no file paths or SQL; chat error frames/logs do not expose raw upstream/exception text | Z-1, Z-2 closed; nine spec questions remain open |
 
 ### S15 audit findings
 

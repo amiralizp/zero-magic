@@ -24,6 +24,8 @@ async def health(
     settings: Annotated[Settings, Depends(get_settings)],
     store: Annotated[Repository, Depends(get_store)],
 ) -> dict[str, str]:
+    if settings.environment == "production":
+        return {"status": "ok"}
     return {
         "status": "ok",
         "version": settings.api_version,

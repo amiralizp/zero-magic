@@ -141,7 +141,7 @@ class Settings:
         load_dotenv()
         key = os.getenv("OPENROUTER_API_KEY") or None
         return cls(
-            environment=os.getenv("APP_ENV", "development"),
+            environment=os.getenv("APP_ENV", "production"),
             frontend_origin=os.getenv("FRONTEND_ORIGIN", DEFAULT_FRONTEND_ORIGIN),
             breakdown_timeout_seconds=_float("BREAKDOWN_TIMEOUT_SECONDS", DEFAULT_TIMEOUT),
             breakdown_rate_limit=_int("BREAKDOWN_RATE_LIMIT", DEFAULT_RATE_LIMIT),

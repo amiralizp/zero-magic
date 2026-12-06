@@ -102,6 +102,11 @@ if (Test-Path $envFile) {
   }
 }
 
+# Local launcher defaults to development unless explicitly set.
+if (-not [Environment]::GetEnvironmentVariable('APP_ENV', 'Process')) {
+  [Environment]::SetEnvironmentVariable('APP_ENV', 'development', 'Process')
+}
+
 if ($env:DATABASE_URL) {
   Write-Status "Applying database migrations (alembic upgrade head)..."
   & $python -m alembic upgrade head
