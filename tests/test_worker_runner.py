@@ -37,15 +37,27 @@ def test_runner_happy_path_moves_to_checks_and_posts_summary(monkeypatch, tmp_pa
 
     def fake_run(cmd, *args, **kwargs):
         calls.append(list(cmd))
-        # simulate git commands and opencode run
-        if cmd[:2] == ["git", "checkout"]:
-            return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+        # git commands (worktree flow)
         if cmd[:2] == ["git", "rev-parse"]:
             return subprocess.CompletedProcess(cmd, 0, stdout="abc123\n", stderr="")
+        if cmd[:3] == ["git", "worktree", "add"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+        if cmd[:3] == ["git", "status", "--porcelain"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout=" M app/x.py\n", stderr="")
+        if cmd[:2] == ["git", "add"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        if len(cmd) >= 3 and cmd[0] == "git" and "commit" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout="[card/x] msg\n", stderr="")
         if cmd[:2] == ["git", "diff"]:
-            return subprocess.CompletedProcess(cmd, 0, stdout="1 file changed\n", stderr="")
-        if cmd[0] == "opencode":
+            return subprocess.CompletedProcess(cmd, 0, stdout="app/x.py\n", stderr="")
+        if cmd[:3] == ["git", "worktree", "remove"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        # opencode
+        if cmd and cmd[0] == "opencode":
             return subprocess.CompletedProcess(cmd, 0, stdout="done\n", stderr="")
+        # pytest
+        if len(cmd) >= 3 and cmd[1:3] == ["-m", "pytest"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="1 passed\n", stderr="")
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -68,6 +80,9 @@ def test_runner_happy_path_moves_to_checks_and_posts_summary(monkeypatch, tmp_pa
     assert any("summary" in b.lower() or "branch" in b.lower() for b in bodies)
     assert any("card/" in b for b in bodies)
     assert any(c[0] == "opencode" for c in calls)
+    # N-2: no checkout of caller branch
+    assert not any(c[:2] == ["git", "checkout"] for c in calls)
+    assert any(c[:3] == ["git", "worktree", "add"] for c in calls)
 
 
 def test_runner_failure_fails_closed_and_posts_error(monkeypatch, tmp_path: Path):
@@ -77,10 +92,14 @@ def test_runner_failure_fails_closed_and_posts_error(monkeypatch, tmp_path: Path
     card_id = _setup_ready_agent_card(client)
 
     def fake_run(cmd, *args, **kwargs):
-        if cmd[0] == "opencode":
-            return subprocess.CompletedProcess(cmd, 2, stdout="", stderr="boom")
         if cmd[:2] == ["git", "rev-parse"]:
             return subprocess.CompletedProcess(cmd, 0, stdout="abc123\n", stderr="")
+        if cmd[:3] == ["git", "worktree", "add"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+        if cmd[:3] == ["git", "worktree", "remove"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        if cmd and cmd[0] == "opencode":
+            return subprocess.CompletedProcess(cmd, 2, stdout="", stderr="boom")
         return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -109,10 +128,14 @@ def test_runner_timeout_fails_closed_and_posts_error(monkeypatch, tmp_path: Path
     card_id = _setup_ready_agent_card(client)
 
     def fake_run(cmd, *args, **kwargs):
-        if cmd[0] == "opencode":
-            raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs.get("timeout", 1))
         if cmd[:2] == ["git", "rev-parse"]:
             return subprocess.CompletedProcess(cmd, 0, stdout="abc123\n", stderr="")
+        if cmd[:3] == ["git", "worktree", "add"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+        if cmd[:3] == ["git", "worktree", "remove"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        if cmd and cmd[0] == "opencode":
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs.get("timeout", 1))
         return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
