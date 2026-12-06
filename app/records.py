@@ -63,6 +63,7 @@ class UserRecord:
     role: ActorRole
     actor_id: str
     created_at: datetime
+    token_version: int = 1
 
 
 @dataclass

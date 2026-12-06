@@ -49,6 +49,7 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False, default=utcnow)
     )
+    token_version: int = Field(default=1, nullable=False)
 
 
 class PRD(SQLModel, table=True):

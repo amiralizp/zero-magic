@@ -53,6 +53,7 @@ class TokenIdentity:
     username: str
     role: ActorRole
     jti: str | None = None
+    token_version: int = 1
 
 
 def _require_secret(secret: str) -> None:
@@ -92,6 +93,7 @@ def issue_token(
     role: ActorRole,
     secret: str,
     ttl_seconds: int,
+    token_version: int = 1,
 ) -> str:
     """Sign a short-lived token whose subject is an actor id."""
     _require_secret(secret)
@@ -101,6 +103,7 @@ def issue_token(
         "sub": actor_id,
         "username": username,
         "role": role.value,
+        "tv": int(token_version),
         "jti": str(uuid.uuid4()),
         "iat": int(now.timestamp()),
         "nbf": int(now.timestamp()),
@@ -132,6 +135,7 @@ def decode_token(token: str, secret: str) -> TokenIdentity:
     username = claims.get("username")
     role_value = claims.get("role")
     jti = claims.get("jti")
+    tv = claims.get("tv", 1)
     if (
         not isinstance(actor_id, str)
         or not actor_id
@@ -154,11 +158,14 @@ def decode_token(token: str, secret: str) -> TokenIdentity:
             message="The token has an unknown role.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+    if not isinstance(tv, int) or tv < 1:
+        tv = 1
     return TokenIdentity(
         actor_id=actor_id,
         username=username,
         role=role,
         jti=jti if isinstance(jti, str) and jti else None,
+        token_version=tv,
     )
 
 
@@ -213,6 +220,7 @@ def authenticate(
         role=user.role,
         secret=secret,
         ttl_seconds=ttl_seconds,
+        token_version=int(getattr(user, "token_version", 1)),
     )
     claims = jwt.decode(token, options={"verify_signature": False})
     audit_svc.emit(

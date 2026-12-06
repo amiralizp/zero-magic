@@ -35,6 +35,24 @@ class SlidingWindowLimiter:
             hits.append(moment)
             return None
 
+    def peek(self, key: str, *, now: float | None = None) -> float | None:
+        """Return retry-after seconds if blocked, without consuming a hit."""
+        moment = time.monotonic() if now is None else now
+        with self._lock:
+            hits = self._hits.get(key)
+            if not hits:
+                return None
+            cutoff = moment - self.window
+            while hits and hits[0] <= cutoff:
+                hits.popleft()
+            if len(hits) >= self.limit:
+                return max(0.0, self.window - (moment - hits[0]))
+            return None
+
+    def reset_key(self, key: str) -> None:
+        with self._lock:
+            self._hits.pop(key, None)
+
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()

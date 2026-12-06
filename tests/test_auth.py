@@ -247,6 +247,15 @@ def test_login_ip_rate_limit_blocks_one_host_trying_many_usernames():
     assert _login(client, "human:grace", "wrong-password", client=("10.0.0.10", 50000)).status_code == 401
 
 
+def test_repeated_valid_logins_do_not_hit_lockout():
+    client = make_client(auth=False, login_rate_limit=2, login_ip_rate_limit=100)
+    # Successful logins must not count toward the lockout limit.
+    for _ in range(5):
+        ok = _login(client, "ada", TEST_HUMAN_PASSWORD)
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["access_token"]
+
+
 def test_role_change_in_repository_invalidates_existing_token():
     client = make_client(auth=False)
     token = _login(client, "ada", TEST_HUMAN_PASSWORD).json()["access_token"]
@@ -297,3 +306,26 @@ def test_bootstrap_creates_six_users_and_is_idempotent():
     again = bootstrap_users(store, passwords={})
     assert again == []
     assert len(store.list_users()) == 6
+
+
+def test_old_token_rejected_after_password_change():
+    client = make_client(auth=False)
+    login = _login(client, "ada", TEST_HUMAN_PASSWORD)
+    assert login.status_code == 200
+    old_token = login.json()["access_token"]
+    auth = {"Authorization": f"Bearer {old_token}"}
+
+    changed = client.post(
+        "/api/v1/auth/change-password",
+        headers=auth,
+        json={"current_password": TEST_HUMAN_PASSWORD, "new_password": "new-password-123"},
+    )
+    assert changed.status_code == 200
+
+    me = client.get("/api/v1/auth/me", headers=auth)
+    assert me.status_code == 401
+    assert me.json()["error"]["code"] == "invalid_token"
+
+    # New login works with new password.
+    relogin = _login(client, "ada", "new-password-123")
+    assert relogin.status_code == 200

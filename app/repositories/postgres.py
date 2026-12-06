@@ -192,8 +192,8 @@ class PostgresRepository:
             with self._conn() as conn:
                 conn.execute(
                     text(
-                        "INSERT INTO users (id, username, password_hash, role, actor_id, created_at) "
-                        "VALUES (:id, :username, :password_hash, :role, :actor_id, :created_at)"
+                        "INSERT INTO users (id, username, password_hash, role, actor_id, created_at, token_version) "
+                        "VALUES (:id, :username, :password_hash, :role, :actor_id, :created_at, :token_version)"
                     ),
                     {
                         "id": user_id,
@@ -202,6 +202,7 @@ class PostgresRepository:
                         "role": role.value,
                         "actor_id": actor_id,
                         "created_at": now,
+                        "token_version": 1,
                     },
                 )
                 conn.commit()
@@ -222,7 +223,7 @@ class PostgresRepository:
         with self._conn() as conn:
             row = conn.execute(
                 text(
-                    "SELECT id, username, password_hash, role, actor_id, created_at "
+                    "SELECT id, username, password_hash, role, actor_id, created_at, token_version "
                     "FROM users WHERE username = :username"
                 ),
                 {"username": username},
@@ -233,7 +234,7 @@ class PostgresRepository:
         with self._conn() as conn:
             row = conn.execute(
                 text(
-                    "SELECT id, username, password_hash, role, actor_id, created_at "
+                    "SELECT id, username, password_hash, role, actor_id, created_at, token_version "
                     "FROM users WHERE actor_id = :actor_id"
                 ),
                 {"actor_id": actor_id},
@@ -244,7 +245,7 @@ class PostgresRepository:
         with self._conn() as conn:
             rows = conn.execute(
                 text(
-                    "SELECT id, username, password_hash, role, actor_id, created_at "
+                    "SELECT id, username, password_hash, role, actor_id, created_at, token_version "
                     "FROM users ORDER BY username"
                 )
             ).fetchall()
@@ -253,7 +254,10 @@ class PostgresRepository:
     def update_user_password(self, actor_id: str, password_hash: str) -> UserRecord | None:
         with self._conn() as conn:
             conn.execute(
-                text("UPDATE users SET password_hash = :ph WHERE actor_id = :aid"),
+                text(
+                    "UPDATE users SET password_hash = :ph, token_version = token_version + 1 "
+                    "WHERE actor_id = :aid"
+                ),
                 {"ph": password_hash, "aid": actor_id},
             )
             conn.commit()
@@ -371,8 +375,8 @@ class PostgresRepository:
             user_id = self._new_id("usr", "users")
             conn.execute(
                 text(
-                    "INSERT INTO users (id, username, password_hash, role, actor_id, created_at) "
-                    "VALUES (:id, :username, :password_hash, :role, :actor_id, :created_at)"
+                    "INSERT INTO users (id, username, password_hash, role, actor_id, created_at, token_version) "
+                    "VALUES (:id, :username, :password_hash, :role, :actor_id, :created_at, :token_version)"
                 ),
                 {
                     "id": user_id,
@@ -381,6 +385,7 @@ class PostgresRepository:
                     "role": inv.role.value,
                     "actor_id": actor_id,
                     "created_at": now,
+                    "token_version": 1,
                 },
             )
             conn.execute(
@@ -860,6 +865,7 @@ class PostgresRepository:
             role=ActorRole(row[3]),
             actor_id=row[4],
             created_at=_aware(row[5]),
+            token_version=int(row[6]) if len(row) > 6 and row[6] is not None else 1,
         )
 
     @staticmethod

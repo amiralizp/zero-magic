@@ -63,9 +63,11 @@ async def login(
 ) -> LoginResponse:
     client_host = request.client.host if request.client else "unknown"
     username = payload.username.lower()
-    # SlidingWindowLimiter has no peek; both checks count all attempts.
-    ip_retry = ip_limiter.hit(f"login:ip:{client_host}")
-    user_retry = limiter.hit(f"login:user-ip:{username}:{client_host}")
+    ip_key = f"login:ip:{client_host}"
+    user_key = f"login:user-ip:{username}:{client_host}"
+    # Count failures only: peek before auth, hit on failure, reset on success.
+    ip_retry = ip_limiter.peek(ip_key)
+    user_retry = limiter.peek(user_key)
     retry_after = max(
         (value for value in (ip_retry, user_retry) if value is not None),
         default=None,
@@ -89,13 +91,20 @@ async def login(
             details=details,
             headers={"Retry-After": str(seconds)},
         )
-    token = auth_service.authenticate(
-        store,
-        payload.username,
-        payload.password,
-        secret=settings.jwt_secret,
-        ttl_seconds=settings.token_ttl_seconds,
-    )
+    try:
+        token = auth_service.authenticate(
+            store,
+            payload.username,
+            payload.password,
+            secret=settings.jwt_secret,
+            ttl_seconds=settings.token_ttl_seconds,
+        )
+    except AppError:
+        ip_limiter.hit(ip_key)
+        limiter.hit(user_key)
+        raise
+    # Successful login does not count toward lockout.
+    limiter.reset_key(user_key)
     return LoginResponse(access_token=token, expires_in=settings.token_ttl_seconds)
 
 

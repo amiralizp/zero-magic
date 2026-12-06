@@ -41,6 +41,7 @@ def create_app(
     provider_overrides: Mapping[str, BreakdownProvider] | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
+    audit_svc.configure()
     if settings.environment == "production":
         secret = settings.jwt_secret.strip()
         lowered = secret.lower()

@@ -105,6 +105,13 @@ async def require_actor(
             "The token's role does not match the actor.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if int(getattr(identity, "token_version", 1)) != int(getattr(user, "token_version", 1)):
+        raise AppError(
+            401,
+            "invalid_token",
+            "The token has been revoked.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     audit_svc.current_token_id.set(identity.jti)
     audit_svc.current_actor_id.set(actor.id)
     return actor

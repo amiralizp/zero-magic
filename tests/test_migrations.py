@@ -19,7 +19,7 @@ def _script_dir() -> ScriptDirectory:
 def test_revisions_in_order_with_single_head():
     sd = _script_dir()
     revisions = list(sd.walk_revisions())
-    assert len(revisions) == 6
+    assert len(revisions) == 7
     heads = sd.get_heads()
     assert len(heads) == 1
 
@@ -52,6 +52,7 @@ def test_no_literal_password_or_url_in_migration_files():
         ROOT / "migrations" / "versions" / "f1a2b3c4d5e6_add_is_admin_to_actors.py",
         ROOT / "migrations" / "versions" / "a1b2c3d4e5f6_add_invites_table.py",
         ROOT / "migrations" / "versions" / "b2c3d4e5f6a7_add_constraints_indexes.py",
+        ROOT / "migrations" / "versions" / "c3d4e5f6a7b8_add_user_token_version.py",
     ]
     for f in files:
         text = f.read_text(encoding="utf-8")

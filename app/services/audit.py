@@ -14,6 +14,19 @@ current_token_id: ContextVar[str | None] = ContextVar("current_token_id", defaul
 current_actor_id: ContextVar[str | None] = ContextVar("current_actor_id", default=None)
 
 
+def configure() -> None:
+    """Ensure audit events are emitted in real server runs (incl. uvicorn)."""
+    logger.setLevel(logging.INFO)
+    # Avoid duplicate handlers on reload/create_app() in tests.
+    if not any(getattr(h, "_gantry_audit", False) for h in logger.handlers):
+        handler = logging.StreamHandler()
+        handler.setLevel(logging.INFO)
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        setattr(handler, "_gantry_audit", True)
+        logger.addHandler(handler)
+    logger.propagate = False
+
+
 def _iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
