@@ -21,7 +21,7 @@ class ToolError(RuntimeError):
 
 
 def _inside(root: Path, relative: str) -> Path:
-    candidate = (root / relative).resolve()
+    candidate = (root / relative.replace("\\", "/")).resolve()  # normalize "\" for POSIX
     if not candidate.is_relative_to(root.resolve()):
         raise ToolError(f"path escapes the sandbox: {relative!r}")
     return candidate
