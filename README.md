@@ -65,7 +65,7 @@ Create a local `.env` (do not commit real secrets). Common settings:
 
 | Variable | Example / placeholder | Purpose |
 |---|---|---|
-| `APP_ENV` | `development` | Environment mode (`development` / `production`). |
+| `APP_ENV` | `production` | Environment mode (`development` / `production`). Defaults to `production` (requires a strong `JWT_SECRET`); set `development` for local runs. |
 | `DATABASE_URL` | `postgresql+psycopg://user:password@localhost:5432/gantry` | PostgreSQL connection. Empty uses in-memory store (dev/tests only). |
 | `JWT_SECRET` | `replace-with-at-least-32-random-characters` | JWT signing secret (required; must be strong in production). |
 | `TOKEN_TTL_SECONDS` | `3600` | Access token lifetime (seconds). |
@@ -100,7 +100,8 @@ Key rules enforced by backend services:
 ### Seeded development accounts vs production
 
 - **Development/local:** seeded actors include `human:ada`, `human:grace`, `human:linus` (and agent actors). Local bootstrap behavior is for development convenience.
-- **Production (`APP_ENV=production`):** the app fails fast on missing/weak `JWT_SECRET` and does not auto-seed demo accounts/default passwords. Use migrations and admin-managed invite onboarding.
+- **Production (`APP_ENV=production`, default):** the app fails fast on missing/weak `JWT_SECRET` and does not auto-seed demo accounts/default passwords. Use migrations and admin-managed invite onboarding.
+- **Dev credential file:** when running in development without a database, the app may write `gantry-credentials.txt` in the working directory for local bootstrap convenience; treat it as sensitive and delete it after first use (never commit it).
 
 ### Auth & onboarding endpoints
 

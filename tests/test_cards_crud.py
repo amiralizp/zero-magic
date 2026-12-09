@@ -220,6 +220,28 @@ def test_invisible_only_text_is_rejected_and_persian_half_space_preserved(client
     assert comment.json()["error"]["code"] == "invalid_payload"
 
 
+def test_goal_min_length_counts_visible_chars_not_invisible_padding(client):
+    # 1 visible letter + 11 zero-width spaces => raw length 12 but only 1 visible char.
+    padded_goal = "a" + ("\u200b" * 11)
+    response = client.post(
+        "/api/v1/cards",
+        headers=headers(HUMAN),
+        json=card_payload(goal=padded_goal),
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_payload"
+
+    # Persian half-space (ZWNJ, U+200C) inside real words remains valid and preserved.
+    persian_goal = "??\u200c????? ?? ????? ??? ? ???? ?????"
+    ok = client.post(
+        "/api/v1/cards",
+        headers=headers(HUMAN),
+        json=card_payload(goal=persian_goal),
+    )
+    assert ok.status_code == 201
+    assert ok.json()["goal"] == persian_goal
+
+
 def test_unknown_assignee_is_a_reference_error(client):
     response = client.post(
         "/api/v1/cards",

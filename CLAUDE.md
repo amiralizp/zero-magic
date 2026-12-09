@@ -33,7 +33,7 @@ same HTTP API and adds no build step or dependency.
   evidence about a real model.
 - Tests must not call real APIs or need a key.
 
-## Security checklist (OWASP API Top 10, 2025)
+## Security checklist (OWASP Top 10:2025)
 
 A01 access control in services; A02 CORS closed and `.env` gitignored; A03 pinned
 dependencies; A04 Argon2id and `JWT_SECRET` in `.env`; A05 parameterised queries
