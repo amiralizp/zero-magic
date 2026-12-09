@@ -47,13 +47,19 @@ STAGE_ORDER: tuple[Stage, ...] = (
 )
 
 
-def _clean_text(value: str) -> str:
+def _visible_text(value: str) -> str:
+    return "".join(ch for ch in value if ch not in _INVISIBLE_CHARS)
+
+
+def _clean_text(value: str, *, min_visible: int | None = None) -> str:
     cleaned = value.strip()
     if not cleaned:
         raise ValueError("must not be blank")
-    visible = "".join(ch for ch in cleaned if ch not in _INVISIBLE_CHARS)
-    if not visible.strip():
+    visible = _visible_text(cleaned).strip()
+    if not visible:
         raise ValueError("must not be blank")
+    if min_visible is not None and len(_visible_text(cleaned)) < min_visible:
+        raise ValueError(f"must contain at least {min_visible} visible characters")
     return cleaned
 
 
@@ -90,12 +96,14 @@ class CardCreate(BaseModel):
 
     @field_validator("title", "goal", mode="before")
     @classmethod
-    def _text(cls, value: object) -> object:
+    def _text(cls, value: object, info: object) -> object:
         if value is None:
             return value
         if not isinstance(value, str):
             return value
-        return _clean_text(value)
+        field_name = getattr(info, "field_name", None)
+        min_visible = 10 if field_name == "goal" else 3 if field_name == "title" else None
+        return _clean_text(value, min_visible=min_visible)
 
     @field_validator("acceptance_criteria")
     @classmethod
@@ -125,12 +133,14 @@ class CardUpdate(BaseModel):
 
     @field_validator("title", "goal", mode="before")
     @classmethod
-    def _text(cls, value: object) -> object:
+    def _text(cls, value: object, info: object) -> object:
         if value is None:
             return value
         if not isinstance(value, str):
             return value
-        return _clean_text(value)
+        field_name = getattr(info, "field_name", None)
+        min_visible = 10 if field_name == "goal" else 3 if field_name == "title" else None
+        return _clean_text(value, min_visible=min_visible)
 
     @field_validator("acceptance_criteria")
     @classmethod

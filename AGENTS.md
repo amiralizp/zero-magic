@@ -87,7 +87,7 @@ BUG-001 in `docs/test-plan.md`).
     tools return signed proposals; execution happens only through the confirm
     endpoint after the signed-in human confirms.
 
-## Security checklist (OWASP API Top 10, 2025)
+## Security checklist (OWASP Top 10:2025)
 
 | ID | Risk | Gantry position |
 | --- | --- | --- |

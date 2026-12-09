@@ -27,13 +27,19 @@ MAX_CRITERION_LENGTH = 300
 _INVISIBLE_CHARS = frozenset("\u200b\u200c\u200d\u2060\ufeff\u3164\u115f\u1160\u180e")
 
 
-def _clean(value: str) -> str:
+def _visible_text(value: str) -> str:
+    return "".join(ch for ch in value if ch not in _INVISIBLE_CHARS)
+
+
+def _clean(value: str, *, min_visible: int | None = None) -> str:
     cleaned = value.strip()
     if not cleaned:
         raise ValueError("must not be blank")
-    visible = "".join(ch for ch in cleaned if ch not in _INVISIBLE_CHARS)
-    if not visible.strip():
+    visible = _visible_text(cleaned).strip()
+    if not visible:
         raise ValueError("must not be blank")
+    if min_visible is not None and len(_visible_text(cleaned)) < min_visible:
+        raise ValueError(f"must contain at least {min_visible} visible characters")
     return cleaned
 
 
@@ -45,8 +51,10 @@ class PRDCreate(BaseModel):
 
     @field_validator("title", "body")
     @classmethod
-    def _strip(cls, value: str) -> str:
-        return _clean(value)
+    def _strip(cls, value: str, info: object) -> str:
+        field_name = getattr(info, "field_name", None)
+        min_visible = 20 if field_name == "body" else 3 if field_name == "title" else None
+        return _clean(value, min_visible=min_visible)
 
 
 class PRDRead(BaseModel):
@@ -74,8 +82,10 @@ class CardDraft(BaseModel):
 
     @field_validator("title", "goal")
     @classmethod
-    def _text(cls, value: str) -> str:
-        return _clean(value)
+    def _text(cls, value: str, info: object) -> str:
+        field_name = getattr(info, "field_name", None)
+        min_visible = 10 if field_name == "goal" else 3 if field_name == "title" else None
+        return _clean(value, min_visible=min_visible)
 
     @field_validator("acceptance_criteria")
     @classmethod

@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -8,7 +8,26 @@ on:
 
 jobs:
   backend:
+    name: Backend (pytest + pip-audit)
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: development
+      JWT_SECRET: ci-test-jwt-secret-at-least-32-characters-long
+      GANTRY_TEST_DATABASE_URL: postgresql+psycopg://gantry:gantry@localhost:5432/gantry_test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gantry
+          POSTGRES_PASSWORD: gantry
+          POSTGRES_DB: gantry_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U gantry -d gantry_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +50,7 @@ jobs:
         run: pip-audit -r requirements.txt
 
   frontend:
+    name: Frontend (audit + typecheck + build)
     runs-on: ubuntu-latest
     defaults:
       run:

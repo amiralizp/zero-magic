@@ -174,3 +174,60 @@ def test_production_does_not_auto_seed_demo_users():
     assert store.get_user_by_username("human:ada") is None
     assert store.get_user_by_username("human:grace") is None
     assert store.get_user_by_username("human:linus") is None
+
+
+def test_change_password_rejects_whitespace_only_or_invisible_only_new_password():
+    client = make_client()
+
+    spaces = client.post(
+        "/api/v1/auth/change-password",
+        headers=headers(HUMAN),
+        json={"current_password": TEST_HUMAN_PASSWORD, "new_password": "        "},
+    )
+    assert spaces.status_code == 422
+    assert spaces.json()["error"]["code"] == "invalid_payload"
+
+    invisible = "\u200b" * 8
+    inv = client.post(
+        "/api/v1/auth/change-password",
+        headers=headers(HUMAN),
+        json={"current_password": TEST_HUMAN_PASSWORD, "new_password": invisible},
+    )
+    assert inv.status_code == 422
+    assert inv.json()["error"]["code"] == "invalid_payload"
+
+    # original password still works
+    ok = client.post("/api/v1/auth/login", json={"username": "human:ada", "password": TEST_HUMAN_PASSWORD})
+    assert ok.status_code == 200
+
+
+def test_accept_invite_rejects_whitespace_only_password_and_invisible_display_name():
+    client = make_client()
+    inv = client.post(
+        "/api/v1/auth/invites",
+        headers=headers(HUMAN),
+        json={"role": "human", "is_admin": False, "expires_in_hours": 48},
+    )
+    assert inv.status_code == 200
+    token = inv.json()["token"]
+
+    bad_password = client.post(
+        "/api/v1/auth/accept-invite",
+        json={"token": token, "username": "newhuman1", "display_name": "New Human", "password": "        "},
+    )
+    assert bad_password.status_code == 422
+    assert bad_password.json()["error"]["code"] == "invalid_payload"
+
+    bad_name = client.post(
+        "/api/v1/auth/accept-invite",
+        json={"token": token, "username": "newhuman2", "display_name": "\u200b\u200c\u200d", "password": "strong-password-123"},
+    )
+    assert bad_name.status_code == 422
+    assert bad_name.json()["error"]["code"] == "invalid_payload"
+
+    # token should still be usable after invalid payload attempts
+    ok = client.post(
+        "/api/v1/auth/accept-invite",
+        json={"token": token, "username": "newhuman3", "display_name": "New Human", "password": "strong-password-123"},
+    )
+    assert ok.status_code == 200
