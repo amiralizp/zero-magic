@@ -695,3 +695,13 @@ def test_api_and_web_do_not_execute_write_tools_directly():
         rel = path.relative_to(ROOT).as_posix()
         source = path.read_text(encoding="utf-8", errors="ignore")
         assert "execute_tool(" not in source, f"{rel}: web must not execute write tools directly"
+
+
+def test_runner_does_not_access_repository_directly():
+    # S37: runner must use services for actor/card operations, not store methods.
+    path = ROOT / "app" / "worker" / "runner.py"
+    source = path.read_text(encoding="utf-8")
+    assert "store.get_actor(" not in source
+    assert "store.list_cards(" not in source
+    assert "store.get_card(" not in source
+    assert "store.add_comment(" not in source

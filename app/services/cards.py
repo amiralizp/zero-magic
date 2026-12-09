@@ -70,6 +70,12 @@ def list_actors(store: Repository) -> list[Actor]:
     return store.list_actors()
 
 
+def get_actor(store: Repository, actor_id: str | None) -> Actor | None:
+    if actor_id is None:
+        return None
+    return store.get_actor(actor_id)
+
+
 def _require_human(actor: Actor, action: str) -> None:
     if actor.role is not ActorRole.HUMAN:
         raise AppError(
