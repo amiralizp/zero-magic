@@ -35,7 +35,7 @@ def test_runner_uses_worktree_and_keeps_building_when_no_changes(monkeypatch, cl
 
     calls = []
 
-    def fake_git(repo_root, args, timeout=60, *, check=False):
+    def fake_git(repo_root, args, timeout=60, *, check=False, env=None):
         calls.append((str(repo_root), list(args), check))
         # rev-parse HEAD
         if args[:2] == ["rev-parse", "HEAD"]:
@@ -51,7 +51,7 @@ def test_runner_uses_worktree_and_keeps_building_when_no_changes(monkeypatch, cl
             return DummyProc(0)
         return DummyProc(0)
 
-    def fake_run(cmd, cwd=None, capture_output=True, text=True, timeout=None, check=False):
+    def fake_run(cmd, cwd=None, capture_output=True, text=True, timeout=None, check=False, env=None):
         calls.append((str(cwd), list(cmd), False))
         # opencode run
         if cmd and cmd[0] == "opencode":

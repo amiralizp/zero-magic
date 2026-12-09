@@ -32,6 +32,9 @@ DEFAULT_CHAT_MAX_TOKENS_CAP = 2048
 DEFAULT_CHAT_RATE_LIMIT = 20
 DEFAULT_CHAT_RATE_WINDOW_SECONDS = 60.0
 DEFAULT_TOKEN_TTL_SECONDS = 3600
+DEFAULT_RUNNER_TIMEOUT_SECONDS = 300
+DEFAULT_RUNNER_MAX_TURNS = 20
+DEFAULT_RUNNER_MAX_COST_USD = 1.0
 
 
 def _int(name: str, default: int) -> int:
@@ -132,9 +135,21 @@ class Settings:
     openrouter_api_key: str | None = field(default=None, repr=False)
     openrouter_base_url: str = DEFAULT_OPENROUTER_BASE
 
+    # Runner guardrails (agent execution). Secrets are never passed through.
+    runner_timeout_seconds: int = DEFAULT_RUNNER_TIMEOUT_SECONDS
+    runner_max_turns: int = DEFAULT_RUNNER_MAX_TURNS
+    runner_max_cost_usd: float = DEFAULT_RUNNER_MAX_COST_USD
+    runner_agent_api_key: str = field(default="", repr=False)
+
     def __post_init__(self) -> None:
         if not self.chat_allowed_models:
             object.__setattr__(self, "chat_allowed_models", (self.chat_model,))
+        if self.runner_timeout_seconds < 1:
+            object.__setattr__(self, "runner_timeout_seconds", DEFAULT_RUNNER_TIMEOUT_SECONDS)
+        if self.runner_max_turns < 1:
+            object.__setattr__(self, "runner_max_turns", DEFAULT_RUNNER_MAX_TURNS)
+        if self.runner_max_cost_usd <= 0:
+            object.__setattr__(self, "runner_max_cost_usd", DEFAULT_RUNNER_MAX_COST_USD)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -183,4 +198,8 @@ class Settings:
             fallback_model=os.getenv("MODEL_FALLBACK", DEFAULT_FALLBACK_MODEL),
             openrouter_api_key=key,
             openrouter_base_url=os.getenv("OPENROUTER_BASE_URL", DEFAULT_OPENROUTER_BASE),
+            runner_timeout_seconds=_int("RUNNER_TIMEOUT_SECONDS", DEFAULT_RUNNER_TIMEOUT_SECONDS),
+            runner_max_turns=_int("RUNNER_MAX_TURNS", DEFAULT_RUNNER_MAX_TURNS),
+            runner_max_cost_usd=_float("RUNNER_MAX_COST_USD", DEFAULT_RUNNER_MAX_COST_USD),
+            runner_agent_api_key=os.getenv("RUNNER_AGENT_API_KEY", ""),
         )
