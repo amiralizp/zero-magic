@@ -27,6 +27,18 @@
       --font: "Vazirmatn", "Vazir", "Shabnam", "IRANSansX", "Tahoma", "Segoe UI", sans-serif;
       --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
       --grid: rgba(37, 99, 235, 0.035);
+      /* semantic accents */
+      --blue: #2563eb; --blue-bg: #eff6ff; --blue-border: #93b9fd; --blue-text: #1d4ed8;
+      --indigo: #4f46e5; --indigo-bg: #eef2ff; --indigo-border: #a5b4fc; --indigo-text: #4338ca;
+      --teal: #0f766e; --teal-bg: #f0fdfa; --teal-border: #5eead4; --teal-text: #0f766e;
+      --emerald: #059669; --emerald-bg: #ecfdf5; --emerald-border: #6ee7b7; --emerald-text: #047857;
+      --amber: #d97706; --amber-bg: #fffbeb; --amber-border: #fcd34d; --amber-text: #b45309;
+      --rose: #e11d48; --rose-bg: #fff1f2; --rose-border: #fda4af; --rose-text: #be123c;
+      --violet: #7c3aed; --violet-bg: #f5f3ff; --violet-border: #c4b5fd; --violet-text: #6d28d9;
+      --cyan: #0891b2; --cyan-bg: #ecfeff; --cyan-border: #67e8f9; --cyan-text: #0e7490;
+      --slate: #475569; --slate-bg: #f8fafc; --slate-border: #cbd5e1; --slate-text: #334155;
+      --svg-line: #64748b;
+      --svg-box-fill: #ffffff; --svg-box-stroke: #94a3b8; --svg-text: #1f2937; --svg-sub: #475569;
     }
     html[data-theme="dark"] {
       --bg: #0d1520;
@@ -47,6 +59,17 @@
       --shadow: 0 14px 34px rgba(0,0,0,0.30);
       --shadow-sm: 0 6px 16px rgba(0,0,0,0.22);
       --grid: rgba(125, 211, 252, 0.04);
+      --blue: #60a5fa; --blue-bg: rgba(37,99,235,0.14); --blue-border: rgba(96,165,250,0.55); --blue-text: #93c5fd;
+      --indigo: #818cf8; --indigo-bg: rgba(79,70,229,0.16); --indigo-border: rgba(129,140,248,0.55); --indigo-text: #a5b4fc;
+      --teal: #2dd4bf; --teal-bg: rgba(20,184,166,0.14); --teal-border: rgba(45,212,191,0.55); --teal-text: #5eead4;
+      --emerald: #34d399; --emerald-bg: rgba(16,185,129,0.14); --emerald-border: rgba(52,211,153,0.55); --emerald-text: #6ee7b7;
+      --amber: #fbbf24; --amber-bg: rgba(245,158,11,0.14); --amber-border: rgba(251,191,36,0.55); --amber-text: #fcd34d;
+      --rose: #fb7185; --rose-bg: rgba(244,63,94,0.14); --rose-border: rgba(251,113,133,0.55); --rose-text: #fda4af;
+      --violet: #a78bfa; --violet-bg: rgba(124,58,237,0.16); --violet-border: rgba(167,139,250,0.55); --violet-text: #c4b5fd;
+      --cyan: #22d3ee; --cyan-bg: rgba(6,182,212,0.14); --cyan-border: rgba(34,211,238,0.55); --cyan-text: #67e8f9;
+      --slate: #94a3b8; --slate-bg: rgba(148,163,184,0.10); --slate-border: rgba(148,163,184,0.35); --slate-text: #cbd5e1;
+      --svg-line: #7c8da3;
+      --svg-box-fill: #1b283b; --svg-box-stroke: #4a607a; --svg-text: #e8eef7; --svg-sub: #b7c6da;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
@@ -65,16 +88,16 @@
     .topbar { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo { width: 46px; height: 46px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; font-weight: 800; font-size: 22px; box-shadow: var(--shadow-sm); }
-    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.2px; }
-    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+    .brand h1 { margin: 0; font-size: 24px; letter-spacing: -0.2px; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
     .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    button { font-family: var(--font); border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px; transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+    button { font-family: var(--font); border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 10px 14px; border-radius: 10px; cursor: pointer; font-size: 15px; transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease; }
     button:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
     button:active { transform: translateY(0); }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     .progress-wrap { margin: 8px 0 14px; }
-    .progress-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
-    .stage-pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
+    .progress-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--muted); margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+    .stage-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 15px; border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
     .meta-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .dots { display: flex; gap: 6px; align-items: center; }
     .dot { width: 9px; height: 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; padding: 0; cursor: pointer; transition: all .2s ease; }
@@ -85,62 +108,132 @@
     .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
     .layout.notes-open { grid-template-columns: minmax(0, 1.72fr) minmax(340px, 0.9fr); }
     .slide-viewport { position: relative; min-height: 71vh; }
-    .slide { background: color-mix(in srgb, var(--surface) 96%, transparent); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 24px 26px; min-height: 71vh; display: none; overflow: hidden; }
+    .slide { background: color-mix(in srgb, var(--surface) 96%, transparent); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 28px 30px; min-height: 71vh; display: none; overflow: visible; }
     .slide.active { display: block; }
     .slide.enter-next { animation: slideInNext .42s ease; }
     .slide.enter-prev { animation: slideInPrev .42s ease; }
     @keyframes slideInNext { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
     @keyframes slideInPrev { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
-    .slide h2 { margin: 0 0 6px; font-size: 31px; line-height: 1.2; letter-spacing: -0.3px; }
-    .slide .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 15px; max-width: 1020px; }
-    .grid-2 { display: grid; grid-template-columns: 1.02fr 1fr; gap: 18px; align-items: start; }
+    .slide h2 { margin: 0 0 8px; font-size: 40px; line-height: 1.25; letter-spacing: -0.3px; }
+    .slide .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 20px; max-width: 1080px; line-height: 1.7; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
     @media (max-width: 1100px) { .layout.notes-open { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } .slide,.slide-viewport { min-height: auto; } }
-    .card { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: color-mix(in srgb, var(--surface2) 72%, transparent); }
-    .card h3 { margin: 0 0 8px; font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .card { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: color-mix(in srgb, var(--surface2) 72%, transparent); overflow-wrap:anywhere; word-break:break-word; min-width:0; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .card li, .card p { overflow-wrap:anywhere; word-break:break-word; }
+    .tint-blue { background: var(--blue-bg); border-color: var(--blue-border); border-inline-start: 5px solid var(--blue); }
+    .tint-indigo { background: var(--indigo-bg); border-color: var(--indigo-border); border-inline-start: 5px solid var(--indigo); }
+    .tint-teal { background: var(--teal-bg); border-color: var(--teal-border); border-inline-start: 5px solid var(--teal); }
+    .tint-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); border-inline-start: 5px solid var(--emerald); }
+    .tint-amber { background: var(--amber-bg); border-color: var(--amber-border); border-inline-start: 5px solid var(--amber); }
+    .tint-rose { background: var(--rose-bg); border-color: var(--rose-border); border-inline-start: 5px solid var(--rose); }
+    .tint-violet { background: var(--violet-bg); border-color: var(--violet-border); border-inline-start: 5px solid var(--violet); }
+    .tint-cyan { background: var(--cyan-bg); border-color: var(--cyan-border); border-inline-start: 5px solid var(--cyan); }
+    .tint-slate { background: var(--slate-bg); border-color: var(--slate-border); border-inline-start: 5px solid var(--slate); }
+    .card.tint-blue h3,.card.tint-blue h4 { color: var(--blue-text); }
+    .card.tint-indigo h3,.card.tint-indigo h4 { color: var(--indigo-text); }
+    .card.tint-teal h3,.card.tint-teal h4 { color: var(--teal-text); }
+    .card.tint-emerald h3,.card.tint-emerald h4 { color: var(--emerald-text); }
+    .card.tint-amber h3,.card.tint-amber h4 { color: var(--amber-text); }
+    .card.tint-rose h3,.card.tint-rose h4 { color: var(--rose-text); }
+    .card.tint-violet h3,.card.tint-violet h4 { color: var(--violet-text); }
+    .card.tint-cyan h3,.card.tint-cyan h4 { color: var(--cyan-text); }
+    .card.tint-slate h3,.card.tint-slate h4 { color: var(--slate-text); }
+    .card h3 { margin: 0 0 10px; font-size: 19px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
     .card h3::before { content: ""; width: 7px; height: 7px; border-radius: 999px; background: var(--accent); flex: 0 0 auto; }
     ul { margin: 0; padding-right: 18px; }
-    li { margin: 7px 0; }
+    li { margin: 8px 0; font-size: 18px; line-height: 1.85; }
     .kpi { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-top: 12px; }
     .kpi.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
-    .kpi .item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: rgba(127,140,160,.05); }
-    .kpi .num { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1.2; }
-    .kpi .label { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .kpi .item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: rgba(127,140,160,.05); transition: transform .15s ease, box-shadow .15s ease; position:relative; overflow:hidden; }
+    .kpi .item:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .kpi .item::before { content:""; position:absolute; top:0; right:0; left:0; height:4px; background: var(--accent); border-radius: 12px 12px 0 0; }
+    .kpi .num { font-size: 28px; font-weight: 800; color: var(--accent); line-height: 1.2; }
+    .kpi .label { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .kpi .item.tint-indigo { background: var(--indigo-bg); border-color: var(--indigo-border); } .kpi .item.tint-indigo::before { background: var(--indigo); } .kpi .item.tint-indigo .num { color: var(--indigo-text); }
+    .kpi .item.tint-teal { background: var(--teal-bg); border-color: var(--teal-border); } .kpi .item.tint-teal::before { background: var(--teal); } .kpi .item.tint-teal .num { color: var(--teal-text); }
+    .kpi .item.tint-violet { background: var(--violet-bg); border-color: var(--violet-border); } .kpi .item.tint-violet::before { background: var(--violet); } .kpi .item.tint-violet .num { color: var(--violet-text); }
+    .kpi .item.tint-amber { background: var(--amber-bg); border-color: var(--amber-border); } .kpi .item.tint-amber::before { background: var(--amber); } .kpi .item.tint-amber .num { color: var(--amber-text); }
+    .kpi .item.tint-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); } .kpi .item.tint-emerald::before { background: var(--emerald); } .kpi .item.tint-emerald .num { color: var(--emerald-text); }
+    .kpi .item.tint-rose { background: var(--rose-bg); border-color: var(--rose-border); } .kpi .item.tint-rose::before { background: var(--rose); } .kpi .item.tint-rose .num { color: var(--rose-text); }
+    .kpi .item.tint-blue { background: var(--blue-bg); border-color: var(--blue-border); } .kpi .item.tint-blue::before { background: var(--blue); } .kpi .item.tint-blue .num { color: var(--blue-text); }
     .diagram { width: 100%; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(180deg, rgba(127,140,160,.045), rgba(127,140,160,.01)); padding: 10px; overflow: hidden; }
     .diagram svg { width: 100%; height: auto; display: block; }
     .notes { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 20px 22px; position: sticky; top: 10px; max-height: calc(100vh - 40px); overflow: auto; }
     .notes.open { display: block; animation: fadeIn .2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .notes h3 { margin: 0 0 14px; font-size: 17px; }
+    .notes h3 { margin: 0 0 14px; font-size: 20px; }
     .note-block { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--border); }
     .note-block:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
-    .note-block h4 { margin: 0 0 8px; font-size: 13px; color: var(--accent); letter-spacing: .1px; }
-    .note-block p { font-size: 15px; margin: 0 0 8px; line-height: 1.9; }
-    .note-block li { font-size: 15px; margin: 10px 0; line-height: 1.9; }
+    .note-block h4 { margin: 0 0 8px; font-size: 15px; color: var(--accent); letter-spacing: .1px; }
+    .note-block p { font-size: 17px; margin: 0 0 8px; line-height: 2; }
+    .note-block li { font-size: 17px; margin: 10px 0; line-height: 2; }
     .note-block strong { color: var(--text); font-weight: 800; background: color-mix(in srgb, var(--accent) 8%, transparent); padding: 0 3px; border-radius: 4px; }
     .muted { color: var(--muted); }
-    .footer { margin-top: 14px; display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+    .footer { margin-top: 14px; display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
     .kbd { font-family: var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; padding: 0 5px; border-radius: 6px; font-size: 11px; color: var(--text); background: rgba(127,140,160,.06); }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); margin-left: 4px; white-space: nowrap; }
+    .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1px solid var(--border); margin-left: 4px; white-space: nowrap; }
     .tag.human { color: var(--human); border-color: color-mix(in srgb, var(--human) 40%, var(--border)); background: color-mix(in srgb, var(--human) 10%, transparent); }
     .tag.agent { color: var(--agent); border-color: color-mix(in srgb, var(--agent) 40%, var(--border)); background: color-mix(in srgb, var(--agent) 10%, transparent); }
     .tag.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, var(--border)); background: color-mix(in srgb, var(--good) 10%, transparent); }
-    .small { font-size: 12px; color: var(--muted); }
+    .small { font-size: 14px; color: var(--muted); line-height: 1.8; }
     code { font-family: var(--mono); font-size: 0.9em; direction: ltr; unicode-bidi: embed; background: rgba(127,140,160,.08); padding: 1px 5px; border-radius: 6px; }
     .score { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-    .score .item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: rgba(127,140,160,.04); }
-    .score .item strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .score .item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: rgba(127,140,160,.04); border-inline-start: 4px solid var(--accent); }
+    .score .item strong { display: block; margin-bottom: 4px; font-size: 16px; }
+    .score .item.tint-blue{background:var(--blue-bg);border-color:var(--blue-border);border-inline-start-color:var(--blue)}
+    .score .item.tint-emerald{background:var(--emerald-bg);border-color:var(--emerald-border);border-inline-start-color:var(--emerald)}
+    .score .item.tint-violet{background:var(--violet-bg);border-color:var(--violet-border);border-inline-start-color:var(--violet)}
+    .score .item.tint-amber{background:var(--amber-bg);border-color:var(--amber-border);border-inline-start-color:var(--amber)}
     .ok { color: var(--good); font-weight: 700; }
-    .callout { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 13px; }
+    .callout { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 17px; line-height: 1.85; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .mini { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: rgba(127,140,160,.03); }
-    .mini h4 { margin: 0 0 6px; font-size: 13px; }
+    .mini { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: rgba(127,140,160,.03); min-width:0; overflow-wrap:anywhere; }
+    .mini.tint-rose { background: var(--rose-bg); border-color: var(--rose-border); border-inline-start: 5px solid var(--rose); }
+    .mini.tint-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); border-inline-start: 5px solid var(--emerald); }
+    .mini.tint-blue { background: var(--blue-bg); border-color: var(--blue-border); border-inline-start: 5px solid var(--blue); }
+    .mini.tint-indigo { background: var(--indigo-bg); border-color: var(--indigo-border); border-inline-start: 5px solid var(--indigo); }
+    .mini.tint-violet { background: var(--violet-bg); border-color: var(--violet-border); border-inline-start: 5px solid var(--violet); }
+    .mini.tint-teal { background: var(--teal-bg); border-color: var(--teal-border); border-inline-start: 5px solid var(--teal); }
+    .mini.tint-amber { background: var(--amber-bg); border-color: var(--amber-border); border-inline-start: 5px solid var(--amber); }
+    .mini.tint-cyan { background: var(--cyan-bg); border-color: var(--cyan-border); border-inline-start: 5px solid var(--cyan); }
+    .mini.tint-rose h4 { color: var(--rose-text); }
+    .mini.tint-emerald h4 { color: var(--emerald-text); }
+    .mini.tint-blue h4 { color: var(--blue-text); }
+    .mini.tint-indigo h4 { color: var(--indigo-text); }
+    .mini.tint-violet h4 { color: var(--violet-text); }
+    .mini.tint-teal h4 { color: var(--teal-text); }
+    .mini.tint-amber h4 { color: var(--amber-text); }
+    .mini.tint-cyan h4 { color: var(--cyan-text); }
+    .mini h4 { margin: 0 0 6px; font-size: 16px; }
     .mini ul { padding-right: 16px; }
-    .mini li { font-size: 12.5px; margin: 5px 0; }
+    .mini li { font-size: 15px; margin: 6px 0; line-height: 1.8; }
     .reveal { opacity: 0; transform: translateY(10px); }
     .slide.active .reveal { animation: revealUp .45s ease forwards; animation-delay: var(--d, 0s); }
     @keyframes revealUp { to { opacity: 1; transform: translateY(0); } }
     .flow { stroke-dasharray: 8 6; animation: dash 14s linear infinite; }
     .flow-fast { stroke-dasharray: 6 5; animation: dash 9s linear infinite; }
+    .owasp-matrix { margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--surface2) 70%, transparent); overflow: hidden; }
+    .owasp-matrix summary { cursor: pointer; padding: 12px 14px; font-weight: 700; color: var(--accent); display:flex; justify-content:space-between; gap:10px; align-items:center; list-style:none; }
+    .owasp-matrix summary::-webkit-details-marker { display:none; }
+    .owasp-matrix summary .hint { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .owasp-grid { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:10px; padding: 0 14px 14px; }
+    .owasp-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: rgba(127,140,160,.04); border-inline-start: 4px solid var(--teal); min-width:0; }
+    .owasp-item .id { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--accent); direction: ltr; display: inline-block; margin-left: 6px; }
+    .owasp-item .name { font-size: 13px; font-weight: 700; }
+    .owasp-item .ctrl { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.7; }
+    .owasp-item .status { font-size: 11px; margin-top: 6px; font-weight: 700; display:inline-block; padding:2px 8px; border-radius:999px; background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); border:1px solid color-mix(in srgb, var(--good) 25%, transparent); }
+    .owasp-item:nth-child(1){background:var(--indigo-bg);border-color:var(--indigo-border);border-inline-start-color:var(--indigo)}
+    .owasp-item:nth-child(2){background:var(--amber-bg);border-color:var(--amber-border);border-inline-start-color:var(--amber)}
+    .owasp-item:nth-child(3){background:var(--cyan-bg);border-color:var(--cyan-border);border-inline-start-color:var(--cyan)}
+    .owasp-item:nth-child(4){background:var(--violet-bg);border-color:var(--violet-border);border-inline-start-color:var(--violet)}
+    .owasp-item:nth-child(5){background:var(--rose-bg);border-color:var(--rose-border);border-inline-start-color:var(--rose)}
+    .owasp-item:nth-child(6){background:var(--teal-bg);border-color:var(--teal-border);border-inline-start-color:var(--teal)}
+    .owasp-item:nth-child(7){background:var(--blue-bg);border-color:var(--blue-border);border-inline-start-color:var(--blue)}
+    .owasp-item:nth-child(8){background:var(--slate-bg);border-color:var(--slate-border);border-inline-start-color:var(--slate)}
+    .owasp-item:nth-child(9){background:var(--emerald-bg);border-color:var(--emerald-border);border-inline-start-color:var(--emerald)}
+    .owasp-item:nth-child(10){background:var(--rose-bg);border-color:var(--rose-border);border-inline-start-color:var(--rose)}
+    @media (max-width: 1100px) { .owasp-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
     @keyframes dash { to { stroke-dashoffset: -220; } }
     .pulse-node { animation: pulse 2.8s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
     @keyframes pulse { 0%,100% { filter: drop-shadow(0 0 0 rgba(45,212,191,0)); } 50% { filter: drop-shadow(0 0 5px rgba(45,212,191,0.45)); } }
@@ -190,7 +283,7 @@
           <div class="grid-2">
             <div>
               <div class="two-col reveal" style="--d:.10s">
-                <div class="mini">
+                <div class="mini tint-rose">
                   <h4>بدون کنترل (ریسک)</h4>
                   <ul>
                     <li>Agent سریع عمل می‌کند اما مسیر تصمیم نامشخص است.</li>
@@ -198,7 +291,7 @@
                     <li>ردپا و پاسخ‌گویی (چه شد، چرا شد) ضعیف می‌ماند.</li>
                   </ul>
                 </div>
-                <div class="mini">
+                <div class="mini tint-emerald">
                   <h4>با Gantry (کنترل‌شده)</h4>
                   <ul>
                     <li>Workflow ثابت + نقش‌های مشخص + تأیید انسانی.</li>
@@ -208,10 +301,10 @@
                 </div>
               </div>
               <div class="kpi reveal" style="--d:.16s">
-                <div class="item"><div class="num">606</div><div class="label">pytest tests collected</div></div>
-                <div class="item"><div class="num">7</div><div class="label">Alembic migrations</div></div>
-                <div class="item"><div class="num">OWASP</div><div class="label">Top 10:2025 mapped</div></div>
-                <div class="item"><div class="num">3 Theme</div><div class="label">RTL Vue 3 + PrimeVue 4</div></div>
+                <div class="item tint-indigo"><div class="num">606</div><div class="label">pytest tests collected</div></div>
+                <div class="item tint-teal"><div class="num">7</div><div class="label">Alembic migrations</div></div>
+                <div class="item tint-violet"><div class="num">OWASP</div><div class="label">Top 10:2025 mapped</div></div>
+                <div class="item tint-amber"><div class="num">3 Theme</div><div class="label">RTL Vue 3 + PrimeVue 4</div></div>
               </div>
               <div class="callout reveal" style="--d:.22s"><strong>ارزش کلیدی:</strong> Gantry سرعت Agent را نگه می‌دارد، اما «اختیار نهایی» و «قابلیت دفاع فنی/مدیریتی» را به انسان برمی‌گرداند.</div>
               <p class="small reveal" style="--d:.26s">منابع: <code>README.md</code>, <code>docs/architecture.md</code>, <code>tests/</code>, <code>migrations/versions/</code></p>
@@ -219,31 +312,31 @@
             <div class="diagram reveal" style="--d:.14s">
               <svg viewBox="0 0 760 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Human in the loop overview">
                 <defs>
-                  <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#64748b"/></marker>
+                  <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="var(--svg-line)"/></marker>
                   <style>
-                    .b{fill:#ffffff;stroke:#94a3b8;stroke-width:1.4}
-                    .t{font:14px Vazirmatn,Tahoma,sans-serif;fill:#1f2937}
-                    .s{font:12px Vazirmatn,Tahoma,sans-serif;fill:#475569}
-                    .accent{fill:#d9f2ee;stroke:#0f766e}
-                    .human{fill:#dbeafe;stroke:#1d4ed8}
-                    .agent{fill:#ede9fe;stroke:#7c3aed}
+                    .b{fill:var(--svg-box-fill);stroke:var(--svg-box-stroke);stroke-width:1.4}
+                    .t{font:16px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-text)}
+                    .s{font:13.5px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-sub)}
+                    .accent{fill:var(--teal-bg);stroke:var(--teal);stroke-width:1.6}
+                    .human{fill:var(--blue-bg);stroke:var(--blue);stroke-width:1.6}
+                    .agent{fill:var(--violet-bg);stroke:var(--violet);stroke-width:1.6}
                   </style>
                 </defs>
                 <g class="node-hover"><rect x="35" y="35" width="170" height="90" rx="14" class="b human"/><text x="120" y="70" text-anchor="middle" class="t">Human</text><text x="120" y="95" text-anchor="middle" class="s">تعریف / تأیید / تصمیم</text></g>
                 <g class="node-hover pulse-node"><rect x="295" y="30" width="170" height="100" rx="14" class="b accent"/><text x="380" y="65" text-anchor="middle" class="t">Gantry Funnel</text><text x="380" y="88" text-anchor="middle" class="s">Workflow + RBAC + Audit</text><text x="380" y="108" text-anchor="middle" class="s">Spec→...→Done</text></g>
                 <g class="node-hover"><rect x="555" y="35" width="170" height="90" rx="14" class="b agent"/><text x="640" y="70" text-anchor="middle" class="t">Agent</text><text x="640" y="95" text-anchor="middle" class="s">اجرا در محدوده مجاز</text></g>
-                <line x1="205" y1="78" x2="292" y2="78" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
-                <line x1="465" y1="78" x2="552" y2="78" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
-                <line x1="555" y1="108" x2="468" y2="108" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
-                <line x1="295" y1="108" x2="208" y2="108" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
+                <line x1="205" y1="78" x2="292" y2="78" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
+                <line x1="465" y1="78" x2="552" y2="78" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
+                <line x1="555" y1="108" x2="468" y2="108" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
+                <line x1="295" y1="108" x2="208" y2="108" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arr)" class="flow"/>
                 <g class="node-hover"><rect x="85" y="190" width="590" height="72" rx="14" class="b"/><text x="380" y="220" text-anchor="middle" class="t">Controlled Flow (نه اجرای آزاد)</text><text x="380" y="244" text-anchor="middle" class="s">Proposal/Transition/Comment → Rule Check → Audit Trail</text></g>
                 <g class="node-hover"><rect x="85" y="305" width="180" height="75" rx="12" class="b"/><text x="175" y="335" text-anchor="middle" class="t">Traceability</text><text x="175" y="357" text-anchor="middle" class="s">DB audit_log + logs</text></g>
                 <g class="node-hover"><rect x="290" y="305" width="180" height="75" rx="12" class="b"/><text x="380" y="335" text-anchor="middle" class="t">Safety</text><text x="380" y="357" text-anchor="middle" class="s">RBAC / validation / gates</text></g>
                 <g class="node-hover"><rect x="495" y="305" width="180" height="75" rx="12" class="b"/><text x="585" y="335" text-anchor="middle" class="t">Confidence</text><text x="585" y="357" text-anchor="middle" class="s">قابل ارائه برای استاد/کلاینت</text></g>
-                <line x1="380" y1="130" x2="380" y2="186" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" class="flow-fast"/>
-                <line x1="220" y1="262" x2="175" y2="301" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr)"/>
-                <line x1="380" y1="262" x2="380" y2="301" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr)"/>
-                <line x1="540" y1="262" x2="585" y2="301" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr)"/>
+                <line x1="380" y1="130" x2="380" y2="186" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arr)" class="flow-fast"/>
+                <line x1="220" y1="262" x2="175" y2="301" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr)"/>
+                <line x1="380" y1="262" x2="380" y2="301" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr)"/>
+                <line x1="540" y1="262" x2="585" y2="301" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr)"/>
               </svg>
             </div>
           </div>
@@ -251,7 +344,7 @@
           <h2 class="reveal" style="--d:.02s">۲) معماری لایه‌ای و توجیه ماژول‌ها</h2>
           <p class="subtitle reveal" style="--d:.06s">هر لایه مسئولیت مشخص دارد؛ مرزها عمداً جدا شده‌اند تا امنیت، تست‌پذیری و تغییرپذیری بالا بماند.</p>
           <div class="grid-2">
-            <div class="card reveal" style="--d:.10s">
+            <div class="card reveal tint-indigo" style="--d:.10s">
               <h3>مسئولیت‌ها و چرا این تفکیک</h3>
               <ul>
                 <li><code>frontend/</code> (Vue 3 + PrimeVue 4 + Pinia + Router): UI فارسی/RTL و 3 تم؛ استفاده از OpenAPI client تولیدشده، بدون <code>v-html</code>.</li>
@@ -263,33 +356,33 @@
               </ul>
             </div>
             <div class="diagram reveal" style="--d:.14s">
-              <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layered architecture">
+              <svg viewBox="0 0 820 445" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layered architecture">
                 <defs>
-                  <marker id="arr2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#64748b"/></marker>
+                  <marker id="arr2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="var(--svg-line)"/></marker>
                   <style>
-                    .b{fill:#fff;stroke:#94a3b8;stroke-width:1.4}
-                    .a{fill:#d9f2ee;stroke:#0f766e;stroke-width:1.5}
-                    .db{fill:#fef3c7;stroke:#b45309;stroke-width:1.5}
-                    .w{fill:#ede9fe;stroke:#7c3aed;stroke-width:1.5}
-                    .t{font:13px Vazirmatn,Tahoma,sans-serif;fill:#1f2937}
-                    .s{font:11px Vazirmatn,Tahoma,sans-serif;fill:#475569}
+                    .b{fill:var(--svg-box-fill);stroke:var(--svg-box-stroke);stroke-width:1.4}
+                    .a{fill:var(--teal-bg);stroke:var(--teal);stroke-width:1.6}
+                    .db{fill:var(--amber-bg);stroke:var(--amber);stroke-width:1.6}
+                    .w{fill:var(--violet-bg);stroke:var(--violet);stroke-width:1.6}
+                    .t{font:14.5px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-text)}
+                    .s{font:12px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-sub)}
                   </style>
                 </defs>
-                <g class="node-hover"><rect x="210" y="18" width="340" height="52" rx="10" class="b"/><text x="380" y="40" text-anchor="middle" class="t">frontend/ (Vue 3 + PrimeVue 4 + OpenAPI client)</text><text x="380" y="58" text-anchor="middle" class="s">RTL/3 themes, no v-html</text></g>
-                <line x1="380" y1="70" x2="380" y2="96" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
-                <g class="node-hover"><rect x="210" y="98" width="340" height="48" rx="10" class="a"/><text x="380" y="120" text-anchor="middle" class="t">app/api (thin HTTP boundary)</text><text x="380" y="136" text-anchor="middle" class="s">JWT tv check, rate limits, routing</text></g>
-                <line x1="380" y1="146" x2="380" y2="172" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
-                <g class="node-hover"><rect x="190" y="174" width="380" height="48" rx="10" class="b"/><text x="380" y="196" text-anchor="middle" class="t">app/schemas (Pydantic + _clean_text + normalization)</text><text x="380" y="212" text-anchor="middle" class="s">invisible chars incl. U+2800, Persian/Arabic normalization</text></g>
-                <line x1="380" y1="222" x2="380" y2="248" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
-                <g class="node-hover pulse-node"><rect x="190" y="250" width="380" height="58" rx="10" class="a"/><text x="380" y="273" text-anchor="middle" class="t">app/services (RBAC + workflow + domain rules)</text><text x="380" y="291" text-anchor="middle" class="s">chat_proposals, auth (Argon2id + dummy timing check)</text></g>
-                <line x1="380" y1="308" x2="380" y2="334" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
-                <g class="node-hover"><rect x="210" y="336" width="340" height="48" rx="10" class="b"/><text x="380" y="358" text-anchor="middle" class="t">app/repositories (Memory / PostgreSQL)</text><text x="380" y="374" text-anchor="middle" class="s">same contract, different backends</text></g>
-                <line x1="340" y1="384" x2="240" y2="410" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr2)" class="flow-fast"/>
-                <line x1="430" y1="384" x2="560" y2="410" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr2)" class="flow-fast"/>
-                <g class="node-hover"><rect x="70" y="398" width="280" height="34" rx="10" class="db"/><text x="210" y="420" text-anchor="middle" class="t">PostgreSQL + 7 Alembic migrations</text></g>
-                <g class="node-hover"><rect x="420" y="398" width="250" height="34" rx="10" class="b"/><text x="545" y="420" text-anchor="middle" class="t">app/models + constraints/indexes</text></g>
-                <g class="node-hover"><rect x="600" y="252" width="140" height="58" rx="10" class="w"/><text x="670" y="275" text-anchor="middle" class="t">app/worker</text><text x="670" y="293" text-anchor="middle" class="s">headless opencode runner</text></g>
-                <line x1="600" y1="281" x2="573" y2="281" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr2)" class="flow-fast"/>
+                <g class="node-hover"><rect x="190" y="18" width="400" height="52" rx="10" style="fill:var(--blue-bg);stroke:var(--blue);stroke-width:1.6"/><text x="390" y="40" text-anchor="middle" class="t">frontend/ (Vue 3 + PrimeVue 4 + OpenAPI client)</text><text x="390" y="58" text-anchor="middle" class="s">RTL / 3 themes / no v-html</text></g>
+                <line x1="390" y1="70" x2="390" y2="96" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
+                <g class="node-hover"><rect x="190" y="98" width="400" height="48" rx="10" class="a"/><text x="390" y="120" text-anchor="middle" class="t">app/api (thin HTTP boundary)</text><text x="390" y="136" text-anchor="middle" class="s">JWT tv check, rate limits, routing</text></g>
+                <line x1="390" y1="146" x2="390" y2="172" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
+                <g class="node-hover"><rect x="170" y="174" width="440" height="52" rx="10" class="b"/><text x="390" y="195" text-anchor="middle" class="t">app/schemas (Pydantic + validation)</text><text x="390" y="213" text-anchor="middle" class="s">_clean_text, invisible chars incl. U+2800, Persian/Arabic normalization</text></g>
+                <line x1="390" y1="226" x2="390" y2="250" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
+                <g class="node-hover pulse-node"><rect x="170" y="252" width="440" height="58" rx="10" class="a"/><text x="390" y="274" text-anchor="middle" class="t">app/services (RBAC + workflow + domain rules)</text><text x="390" y="293" text-anchor="middle" class="s">chat_proposals, auth (Argon2id + dummy timing check)</text></g>
+                <line x1="390" y1="310" x2="390" y2="334" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr2)" class="flow"/>
+                <g class="node-hover"><rect x="190" y="336" width="400" height="48" rx="10" class="b"/><text x="390" y="358" text-anchor="middle" class="t">app/repositories (Memory / PostgreSQL)</text><text x="390" y="374" text-anchor="middle" class="s">same contract, different backends</text></g>
+                <line x1="340" y1="384" x2="240" y2="410" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr2)" class="flow-fast"/>
+                <line x1="450" y1="384" x2="585" y2="410" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr2)" class="flow-fast"/>
+                <g class="node-hover"><rect x="70" y="398" width="300" height="36" rx="10" class="db"/><text x="220" y="421" text-anchor="middle" class="t">PostgreSQL + 7 Alembic migrations</text></g>
+                <g class="node-hover"><rect x="440" y="398" width="290" height="36" rx="10" class="b"/><text x="585" y="421" text-anchor="middle" class="t">app/models + constraints/indexes</text></g>
+                <g class="node-hover"><rect x="640" y="252" width="150" height="58" rx="10" class="w"/><text x="715" y="274" text-anchor="middle" class="t">app/worker</text><text x="715" y="293" text-anchor="middle" class="s">headless opencode runner</text></g>
+                <line x1="640" y1="281" x2="613" y2="281" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr2)" class="flow-fast"/>
               </svg>
             </div>
           </div>
@@ -299,7 +392,7 @@
           <h2 class="reveal" style="--d:.02s">۳) Workflow Funnel و اجرای RBAC</h2>
           <p class="subtitle reveal" style="--d:.06s">State machine صریح + مرز Human/Agent + قفل‌های همزمانی؛ قانون در سرویس enforce می‌شود، نه فقط در UI.</p>
           <div class="grid-2">
-            <div class="card reveal" style="--d:.10s">
+            <div class="card reveal tint-teal" style="--d:.10s">
               <h3>قوانین کلیدی (grounded)</h3>
               <ul>
                 <li>6 مرحله ثابت: <code>Spec → Ready → Building → Checks → Validation → Done</code> (state machine صریح).</li>
@@ -313,32 +406,41 @@
             <div class="diagram reveal" style="--d:.14s">
               <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Workflow and RBAC">
                 <defs>
-                  <marker id="arr3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#64748b"/></marker>
+                  <marker id="arr3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="var(--svg-line)"/></marker>
                   <style>
-                    .b{fill:#fff;stroke:#94a3b8;stroke-width:1.3}
-                    .t{font:13px Vazirmatn,Tahoma,sans-serif;fill:#1f2937}
-                    .s{font:11px Vazirmatn,Tahoma,sans-serif;fill:#475569}
-                    .h{fill:#dbeafe;stroke:#1d4ed8}
-                    .a{fill:#ede9fe;stroke:#7c3aed}
-                    .g{fill:#d9f2ee;stroke:#0f766e}
+                    .b{fill:var(--svg-box-fill);stroke:var(--svg-box-stroke);stroke-width:1.3}
+                    .t{font:15px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-text)}
+                    .s{font:12.5px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-sub)}
+                    .h{fill:var(--blue-bg);stroke:var(--blue);stroke-width:1.5}
+                    .a{fill:var(--violet-bg);stroke:var(--violet);stroke-width:1.5}
+                    .g{fill:var(--teal-bg);stroke:var(--teal);stroke-width:1.5}
                   </style>
                 </defs>
-                <g class="node-hover"><rect x="35" y="68" width="95" height="54" rx="10" class="g"/><text x="82" y="100" text-anchor="middle" class="t">Spec</text></g>
-                <g class="node-hover"><rect x="150" y="68" width="95" height="54" rx="10" class="g"/><text x="197" y="100" text-anchor="middle" class="t">Ready</text></g>
-                <g class="node-hover"><rect x="265" y="68" width="100" height="54" rx="10" class="g"/><text x="315" y="100" text-anchor="middle" class="t">Building</text></g>
-                <g class="node-hover"><rect x="385" y="68" width="95" height="54" rx="10" class="g"/><text x="432" y="100" text-anchor="middle" class="t">Checks</text></g>
-                <g class="node-hover"><rect x="500" y="68" width="110" height="54" rx="10" class="g"/><text x="555" y="100" text-anchor="middle" class="t">Validation</text></g>
-                <g class="node-hover pulse-node"><rect x="630" y="68" width="90" height="54" rx="10" class="g"/><text x="675" y="100" text-anchor="middle" class="t">Done</text></g>
-                <line x1="130" y1="95" x2="147" y2="95" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
-                <line x1="245" y1="95" x2="262" y2="95" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
-                <line x1="365" y1="95" x2="382" y2="95" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
-                <line x1="480" y1="95" x2="497" y2="95" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
-                <line x1="610" y1="95" x2="627" y2="95" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
+                <g class="node-hover"><rect x="35" y="68" width="95" height="54" rx="10" style="fill:var(--slate-bg);stroke:var(--slate);stroke-width:1.6"/><text x="82" y="100" text-anchor="middle" class="t">Spec</text></g>
+                <g class="node-hover"><rect x="150" y="68" width="95" height="54" rx="10" style="fill:var(--blue-bg);stroke:var(--blue);stroke-width:1.6"/><text x="197" y="100" text-anchor="middle" class="t">Ready</text></g>
+                <g class="node-hover"><rect x="265" y="68" width="100" height="54" rx="10" style="fill:var(--amber-bg);stroke:var(--amber);stroke-width:1.6"/><text x="315" y="100" text-anchor="middle" class="t">Building</text></g>
+                <g class="node-hover"><rect x="385" y="68" width="95" height="54" rx="10" style="fill:var(--cyan-bg);stroke:var(--cyan);stroke-width:1.6"/><text x="432" y="100" text-anchor="middle" class="t">Checks</text></g>
+                <g class="node-hover"><rect x="500" y="68" width="110" height="54" rx="10" style="fill:var(--violet-bg);stroke:var(--violet);stroke-width:1.6"/><text x="555" y="100" text-anchor="middle" class="t">Validation</text></g>
+                <g class="node-hover pulse-node"><rect x="630" y="68" width="90" height="54" rx="10" style="fill:var(--emerald-bg);stroke:var(--emerald);stroke-width:1.8"/><text x="675" y="100" text-anchor="middle" class="t">Done</text></g>
+                <line x1="130" y1="95" x2="147" y2="95" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
+                <line x1="245" y1="95" x2="262" y2="95" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
+                <line x1="365" y1="95" x2="382" y2="95" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
+                <line x1="480" y1="95" x2="497" y2="95" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
+                <line x1="610" y1="95" x2="627" y2="95" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arr3)" class="flow"/>
                 <rect x="48" y="24" width="70" height="24" rx="12" class="h"/><text x="83" y="40" text-anchor="middle" class="s">Human</text>
                 <rect x="280" y="24" width="70" height="24" rx="12" class="a"/><text x="315" y="40" text-anchor="middle" class="s">Agent</text>
                 <rect x="398" y="24" width="70" height="24" rx="12" class="a"/><text x="433" y="40" text-anchor="middle" class="s">Agent</text>
                 <rect x="520" y="24" width="70" height="24" rx="12" class="h"/><text x="555" y="40" text-anchor="middle" class="s">Human</text>
-                <g class="node-hover"><rect x="60" y="165" width="640" height="90" rx="14" class="b"/><text x="380" y="194" text-anchor="middle" class="t">Builder cannot validate own work</text><text x="380" y="218" text-anchor="middle" class="s">اگر actor همان builder باشد، انتقال به Done رد می‌شود (enforced in service layer).</text><text x="380" y="240" text-anchor="middle" class="s">همراه با atomic claim و CAS (expected_version → 409) برای ایمنی همزمانی.</text></g>
+                <g class="node-hover">
+                  <rect x="50" y="156" width="660" height="112" rx="14" style="fill:var(--rose-bg);stroke:var(--rose);stroke-width:1.8"/>
+                  <foreignObject x="62" y="164" width="636" height="100">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.75;text-align:center;color:var(--svg-text);">
+                      <div style="font-size:15px;font-weight:700;margin-bottom:6px;">Builder cannot validate own work</div>
+                      <div style="font-size:13px;color:var(--svg-sub);direction:rtl;overflow-wrap:anywhere;word-break:break-word;line-height:1.9;">اگر actor همان builder باشد، انتقال به <span style="font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed">Done</span> رد می‌شود (enforced in service layer).</div>
+                      <div style="font-size:13px;color:var(--svg-sub);direction:rtl;overflow-wrap:anywhere;word-break:break-word;line-height:1.9;">همراه با atomic claim و CAS (<span style="font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed">expected_version → 409</span>) برای ایمنی همزمانی.</div>
+                    </div>
+                  </foreignObject>
+                </g>
                 <g class="node-hover"><rect x="90" y="295" width="260" height="100" rx="12" class="h"/><text x="220" y="325" text-anchor="middle" class="t">Human (+ is_admin)</text><text x="220" y="348" text-anchor="middle" class="s">PRD/breakdown/spec/review</text><text x="220" y="368" text-anchor="middle" class="s">invite/onboarding (admin-only)</text><text x="220" y="388" text-anchor="middle" class="s">final validation decisions</text></g>
                 <g class="node-hover"><rect x="410" y="295" width="260" height="100" rx="12" class="a"/><text x="540" y="325" text-anchor="middle" class="t">Agent</text><text x="540" y="348" text-anchor="middle" class="s">فقط transitionهای مجاز</text><text x="540" y="368" text-anchor="middle" class="s">بدون bypass سرویس/RBAC</text><text x="540" y="388" text-anchor="middle" class="s">هویت/نقش از DB بررسی می‌شود</text></g>
               </svg>
@@ -348,7 +450,7 @@
           <h2 class="reveal" style="--d:.02s">۴) امنیت AI Chat و Anti-Prompt-Injection</h2>
           <p class="subtitle reveal" style="--d:.06s">Defense-in-depth: مدل پیشنهاد می‌دهد، اما فقط مسیر امضاشده + تأیید انسان + RBAC سرویس می‌تواند state را تغییر دهد.</p>
           <div class="grid-2">
-            <div class="card reveal" style="--d:.10s">
+            <div class="card reveal tint-blue" style="--d:.10s">
               <h3>زنجیره دفاع (Z-1 / Z-2 / Z-6 / N-8)</h3>
               <ul>
                 <li><strong>ورودی/محدودیت:</strong> input/token/model/rate limits (<code>Z-2</code>) قبل از پردازش پرهزینه.</li>
@@ -359,33 +461,67 @@
               <p class="small">منابع: <code>app/services/chat_agent.py</code>, <code>app/services/chat_proposals.py</code>, <code>app/api/chat.py</code></p>
             </div>
             <div class="diagram reveal" style="--d:.14s">
-              <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chat security sequence">
+              <svg viewBox="0 0 860 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chat security sequence">
                 <defs>
-                  <marker id="arr4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#64748b"/></marker>
+                  <marker id="arr4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="var(--svg-line)"/></marker>
                   <style>
                     .life{stroke:#94a3b8;stroke-width:1.2;stroke-dasharray:6 5}
                     .b{fill:#fff;stroke:#94a3b8;stroke-width:1.2}
-                    .t{font:12px Vazirmatn,Tahoma,sans-serif;fill:#1f2937}
-                    .s{font:11px Vazirmatn,Tahoma,sans-serif;fill:#475569}
+                    .t{font:14px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-text)}
+                    .s{font:12px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-sub)}
                     .msg{stroke:#475569;stroke-width:1.4;marker-end:url(#arr4)}
                     .ok{fill:#d9f2ee;stroke:#0f766e}
-                    .warn{fill:#fef3c7;stroke:#b45309}
+                    .warn{fill:var(--amber-bg);stroke:var(--amber);stroke-width:1.5}
+                    .fo{font-family:Vazirmatn,Tahoma,sans-serif;color:var(--svg-text);line-height:1.55}
+                    .fo-title{font-size:14px;font-weight:700;text-align:center}
+                    .fo-sub{font-size:12.5px;color:var(--svg-sub);text-align:center;word-break:break-word;overflow-wrap:anywhere;line-height:1.7}
                   </style>
                 </defs>
-                <rect x="35" y="20" width="110" height="34" rx="8" class="b"/><text x="90" y="42" text-anchor="middle" class="t">User (Human)</text>
-                <rect x="190" y="20" width="120" height="34" rx="8" class="b"/><text x="250" y="42" text-anchor="middle" class="t">Chat API/UI</text>
-                <rect x="355" y="20" width="130" height="34" rx="8" class="b"/><text x="420" y="42" text-anchor="middle" class="t">LLM / Agent</text>
-                <rect x="530" y="20" width="190" height="34" rx="8" class="b"/><text x="625" y="42" text-anchor="middle" class="t">Proposal + RBAC Service</text>
-                <line x1="90" y1="54" x2="90" y2="410" class="life"/><line x1="250" y1="54" x2="250" y2="410" class="life"/><line x1="420" y1="54" x2="420" y2="410" class="life"/><line x1="625" y1="54" x2="625" y2="410" class="life"/>
-                <line x1="90" y1="92" x2="250" y2="92" class="msg flow-fast"/><text x="170" y="83" text-anchor="middle" class="s">request + limits (Z-2)</text>
-                <line x1="250" y1="128" x2="420" y2="128" class="msg flow-fast"/><text x="335" y="119" text-anchor="middle" class="s">context + tool schema</text>
-                <line x1="420" y1="164" x2="625" y2="164" class="msg flow-fast"/><text x="522" y="155" text-anchor="middle" class="s">write tool intercepted (Z-1)</text>
-                <g class="node-hover pulse-node"><rect x="515" y="178" width="220" height="54" rx="8" class="ok"/><text x="625" y="200" text-anchor="middle" class="t">Signed single-use proposal</text><text x="625" y="219" text-anchor="middle" class="s">actor-bound • 5 min • args_hash • jti</text></g>
-                <line x1="625" y1="246" x2="250" y2="246" class="msg"/><text x="438" y="237" text-anchor="middle" class="s">proposal (no direct write)</text>
-                <line x1="250" y1="280" x2="90" y2="280" class="msg"/><text x="170" y="271" text-anchor="middle" class="s">Human confirmation UI</text>
-                <line x1="90" y1="318" x2="250" y2="318" class="msg"/><text x="170" y="309" text-anchor="middle" class="s">Confirm صریح</text>
-                <line x1="250" y1="352" x2="625" y2="352" class="msg flow-fast"/><text x="438" y="343" text-anchor="middle" class="s">confirm: replay check → arg check → RBAC/service</text>
-                <g class="node-hover"><rect x="515" y="364" width="220" height="34" rx="8" class="warn"/><text x="625" y="386" text-anchor="middle" class="s">409 replay/used • 403/409 refused • generic SSE errors</text></g>
+                <rect x="30" y="20" width="120" height="34" rx="8" class="b"/><text x="90" y="42" text-anchor="middle" class="t">User (Human)</text>
+                <rect x="195" y="20" width="130" height="34" rx="8" class="b"/><text x="260" y="42" text-anchor="middle" class="t">Chat API/UI</text>
+                <rect x="370" y="20" width="130" height="34" rx="8" class="b"/><text x="435" y="42" text-anchor="middle" class="t">LLM / Agent</text>
+                <rect x="565" y="20" width="255" height="34" rx="8" class="b"/><text x="692" y="42" text-anchor="middle" class="t">Proposal + RBAC Service</text>
+                <line x1="90" y1="54" x2="90" y2="470" class="life"/><line x1="260" y1="54" x2="260" y2="470" class="life"/><line x1="435" y1="54" x2="435" y2="470" class="life"/><line x1="692" y1="54" x2="692" y2="470" class="life"/>
+
+                <line x1="90" y1="95" x2="260" y2="95" class="msg flow-fast"/>
+                <foreignObject x="100" y="68" width="150" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="ltr">request + limits (Z-2)</div></foreignObject>
+
+                <line x1="260" y1="135" x2="435" y2="135" class="msg flow-fast"/>
+                <foreignObject x="272" y="108" width="150" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="ltr">context + tool schema</div></foreignObject>
+
+                <line x1="435" y1="175" x2="692" y2="175" class="msg flow-fast"/>
+                <foreignObject x="468" y="148" width="190" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="ltr">write tool intercepted (Z-1)</div></foreignObject>
+
+                <g class="node-hover pulse-node">
+                  <rect x="545" y="188" width="295" height="72" rx="10" class="ok"/>
+                  <foreignObject x="553" y="194" width="279" height="62">
+                    <div xmlns="http://www.w3.org/1999/xhtml" class="fo" style="text-align:center">
+                      <div class="fo-title">Signed single-use proposal</div>
+                      <div class="fo-sub" dir="ltr">actor-bound • 5 min TTL • args_hash • jti</div>
+                    </div>
+                  </foreignObject>
+                </g>
+
+                <line x1="692" y1="272" x2="260" y2="272" class="msg"/>
+                <foreignObject x="360" y="248" width="220" height="22"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="ltr">proposal (no direct write)</div></foreignObject>
+
+                <line x1="260" y1="310" x2="90" y2="310" class="msg"/>
+                <foreignObject x="105" y="286" width="145" height="22"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="rtl">نمایش تأیید انسانی</div></foreignObject>
+
+                <line x1="90" y1="348" x2="260" y2="348" class="msg"/>
+                <foreignObject x="120" y="324" width="120" height="22"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="rtl">Confirm صریح</div></foreignObject>
+
+                <line x1="260" y1="390" x2="692" y2="390" class="msg flow-fast"/>
+                <foreignObject x="330" y="360" width="290" height="28"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-sub" dir="ltr">confirm: replay check → arg check → RBAC/service</div></foreignObject>
+
+                <g class="node-hover">
+                  <rect x="545" y="404" width="295" height="66" rx="10" class="warn"/>
+                  <foreignObject x="553" y="410" width="279" height="56">
+                    <div xmlns="http://www.w3.org/1999/xhtml" class="fo" style="text-align:center">
+                      <div class="fo-sub" dir="ltr" style="font-size:12.5px; line-height:1.8;">409 replay/used • 403/409 refused<br/>generic SSE errors (no internal leak)</div>
+                    </div>
+                  </foreignObject>
+                </g>
               </svg>
             </div>
           </div>
@@ -395,7 +531,7 @@
           <h2 class="reveal" style="--d:.02s">۵) ایزوله‌سازی Runner، سخت‌گیری Auth و Audit دوگانه</h2>
           <p class="subtitle reveal" style="--d:.06s">اجرای Agent باید اثرگذار اما امن باشد: workspace محفوظ، تغییر واقعی تست‌شده، نشست‌ها قابل ابطال، و همه‌چیز قابل ردگیری.</p>
           <div class="grid-2">
-            <div class="card reveal" style="--d:.10s">
+            <div class="card reveal tint-amber" style="--d:.10s">
               <h3>کنترل‌های عملیاتی</h3>
               <ul>
                 <li><strong>Runner isolation (N-2):</strong> <code>git worktree</code> موقت + diff بر اساس <code>start_sha</code> + gateهای fail-closed (no-change / test fail / git error).</li>
@@ -406,31 +542,68 @@
               <p class="small">منابع: <code>app/worker/runner.py</code>, <code>app/services/auth.py</code>, <code>app/api/auth.py</code>, <code>app/api/deps.py</code>, <code>app/services/audit.py</code></p>
             </div>
             <div class="diagram reveal" style="--d:.14s">
-              <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Runner and audit">
+              <svg viewBox="0 0 860 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Runner and audit">
                 <defs>
-                  <marker id="arr5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#64748b"/></marker>
+                  <marker id="arr5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="var(--svg-line)"/></marker>
                   <style>
-                    .b{fill:#fff;stroke:#94a3b8;stroke-width:1.3}
-                    .t{font:12px Vazirmatn,Tahoma,sans-serif;fill:#1f2937}
-                    .s{font:11px Vazirmatn,Tahoma,sans-serif;fill:#475569}
+                    .b{fill:var(--svg-box-fill);stroke:var(--svg-box-stroke);stroke-width:1.3}
+                    .t{font:14px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-text)}
+                    .s{font:12.5px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-sub)}
                     .good{fill:#dcfce7;stroke:#166534}
                     .bad{fill:#fee2e2;stroke:#b91c1c}
                     .w{fill:#ede9fe;stroke:#7c3aed}
+                    .fo{font-family:Vazirmatn,Tahoma,sans-serif;color:var(--svg-text);line-height:1.7}
+                    .fo-t{font-size:14px;font-weight:700;text-align:center;margin-bottom:6px}
+                    .fo-li{font-size:12.5px;color:var(--svg-sub);margin:5px 0;direction:rtl;text-align:right;word-break:break-word;overflow-wrap:anywhere;line-height:1.8}
+                    .fo-li code{font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed;font-size:10px}
                   </style>
                 </defs>
-                <g class="node-hover"><rect x="35" y="35" width="145" height="52" rx="10" class="b"/><text x="107" y="58" text-anchor="middle" class="t">Card = ready</text><text x="107" y="76" text-anchor="middle" class="s">atomic claim</text></g>
-                <line x1="180" y1="61" x2="228" y2="61" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr5)" class="flow"/>
-                <g class="node-hover pulse-node"><rect x="231" y="25" width="205" height="72" rx="10" class="w"/><text x="333" y="50" text-anchor="middle" class="t">git worktree (temp)</text><text x="333" y="68" text-anchor="middle" class="s">start_sha..HEAD diff</text><text x="333" y="86" text-anchor="middle" class="s">main workspace untouched</text></g>
-                <line x1="436" y1="61" x2="484" y2="61" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr5)" class="flow"/>
-                <g class="node-hover"><rect x="487" y="35" width="110" height="52" rx="10" class="b"/><text x="542" y="58" text-anchor="middle" class="t">Run + tests</text><text x="542" y="76" text-anchor="middle" class="s">fail-closed</text></g>
-                <line x1="597" y1="55" x2="645" y2="40" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr5)"/>
-                <line x1="597" y1="70" x2="645" y2="96" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr5)"/>
-                <rect x="648" y="18" width="88" height="40" rx="10" class="good"/><text x="692" y="43" text-anchor="middle" class="t">→ checks</text>
-                <rect x="648" y="78" width="88" height="40" rx="10" class="bad"/><text x="692" y="103" text-anchor="middle" class="t">blocked</text>
+                <g class="node-hover"><rect x="35" y="35" width="150" height="54" rx="10" class="b"/><text x="110" y="58" text-anchor="middle" class="t">Card = ready</text><text x="110" y="77" text-anchor="middle" class="s">atomic claim</text></g>
+                <line x1="185" y1="62" x2="235" y2="62" stroke="var(--svg-line)" stroke-width="1.5" marker-end="url(#arr5)" class="flow"/>
+                <g class="node-hover pulse-node"><rect x="238" y="24" width="235" height="76" rx="10" class="w"/><text x="355" y="49" text-anchor="middle" class="t">git worktree (temp)</text><text x="355" y="68" text-anchor="middle" class="s">start_sha..HEAD diff</text><text x="355" y="87" text-anchor="middle" class="s">main workspace untouched</text></g>
+                <line x1="473" y1="62" x2="523" y2="62" stroke="var(--svg-line)" stroke-width="1.5" marker-end="url(#arr5)" class="flow"/>
+                <g class="node-hover"><rect x="526" y="36" width="120" height="52" rx="10" class="b"/><text x="586" y="58" text-anchor="middle" class="t">Run + tests</text><text x="586" y="77" text-anchor="middle" class="s">fail-closed</text></g>
+                <line x1="646" y1="56" x2="698" y2="42" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr5)"/>
+                <line x1="646" y1="72" x2="698" y2="98" stroke="var(--svg-line)" stroke-width="1.4" marker-end="url(#arr5)"/>
+                <rect x="700" y="18" width="120" height="42" rx="10" class="good"/><text x="760" y="44" text-anchor="middle" class="t">→ checks</text>
+                <rect x="700" y="78" width="120" height="42" rx="10" class="bad"/><text x="760" y="104" text-anchor="middle" class="t">blocked</text>
 
-                <g class="node-hover"><rect x="40" y="150" width="320" height="125" rx="12" class="b"/><text x="200" y="176" text-anchor="middle" class="t">Runner gates (N-2)</text><text x="65" y="202" class="s">• git exit code check (هر مرحله)</text><text x="65" y="222" class="s">• no-change ⇒ no fake progress</text><text x="65" y="242" class="s">• tests fail ⇒ transition به checks نداریم</text><text x="65" y="262" class="s">• cleanup worktree/branch</text></g>
-                <g class="node-hover"><rect x="390" y="150" width="330" height="125" rx="12" class="b"/><text x="555" y="176" text-anchor="middle" class="t">Auth + Dual Audit (N-1/N-4/N-6)</text><text x="415" y="202" class="s">• JWT دارای tv و چک با users.token_version</text><text x="415" y="222" class="s">• login rate limit failure-only (success reset)</text><text x="415" y="242" class="s">• gantry.audit JSON + audit_log table</text><text x="415" y="262" class="s">• DB constraints/indexes + CAS</text></g>
-                <g class="node-hover"><rect x="40" y="305" width="680" height="100" rx="12" class="b"/><text x="380" y="333" text-anchor="middle" class="t">Evidence to show live</text><text x="380" y="357" text-anchor="middle" class="s">DBeaver: docs/demo_queries.sql (board/stage/workload/PRD/comments/audit/schema)</text><text x="380" y="379" text-anchor="middle" class="s">Code: app/worker/runner.py • app/api/deps.py • app/services/auth.py • app/services/audit.py</text></g>
+                <g class="node-hover">
+                  <rect x="35" y="145" width="380" height="155" rx="12" class="b"/>
+                  <foreignObject x="45" y="152" width="360" height="142">
+                    <div xmlns="http://www.w3.org/1999/xhtml" class="fo">
+                      <div class="fo-t">Runner gates (N-2)</div>
+                      <div class="fo-li">• بررسی exit code هر دستور git</div>
+                      <div class="fo-li">• no-change ⇒ پیشرفت جعلی ثبت نمی‌شود</div>
+                      <div class="fo-li">• test fail ⇒ انتقال به <span style="font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed">checks</span> انجام نمی‌شود</div>
+                      <div class="fo-li">• cleanup کامل worktree/branch</div>
+                    </div>
+                  </foreignObject>
+                </g>
+
+                <g class="node-hover">
+                  <rect x="445" y="145" width="375" height="155" rx="12" class="b"/>
+                  <foreignObject x="455" y="152" width="355" height="142">
+                    <div xmlns="http://www.w3.org/1999/xhtml" class="fo">
+                      <div class="fo-t">Auth + Dual Audit (N-1/N-4/N-6)</div>
+                      <div class="fo-li">• JWT با <code>tv</code> و بررسی <code>users.token_version</code></div>
+                      <div class="fo-li">• login rate-limit فقط failureها (reset در success)</div>
+                      <div class="fo-li">• <code>gantry.audit</code> JSON + جدول <code>audit_log</code></div>
+                      <div class="fo-li">• DB constraints/indexes + CAS (<code>expected_version</code>)</div>
+                    </div>
+                  </foreignObject>
+                </g>
+
+                <g class="node-hover">
+                  <rect x="35" y="315" width="785" height="132" rx="12" class="b"/>
+                  <foreignObject x="48" y="322" width="759" height="120">
+                    <div xmlns="http://www.w3.org/1999/xhtml" class="fo" style="text-align:center">
+                      <div class="fo-t">Evidence to show live</div>
+                      <div class="fo-li" style="text-align:center; direction:rtl;">DBeaver: <code>docs/demo_queries.sql</code> (board / stage / workload / PRD / comments / audit / schema)</div>
+                      <div class="fo-li" style="text-align:center; direction:ltr; unicode-bidi:plaintext;">Code: app/worker/runner.py • app/api/deps.py • app/services/auth.py • app/services/audit.py</div>
+                    </div>
+                  </foreignObject>
+                </g>
               </svg>
             </div>
           </div>
@@ -442,12 +615,12 @@
           <div class="grid-2">
             <div>
               <div class="score reveal" style="--d:.10s">
-                <div class="item"><strong>QA / Recheck closure</strong><span class="ok">Z-1..Z-12 + N-1..N-8 بسته</span><div class="small">باگ‌های QA و recheck traceable</div></div>
-                <div class="item"><strong>Tests / Schema</strong><span class="ok">606 tests • 7 migrations</span><div class="small">pytest collected + Alembic</div></div>
-                <div class="item"><strong>Supply chain</strong><span class="ok">0 high/critical audit findings</span><div class="small">pip-audit clean + npm audit --audit-level=high (N-5)</div></div>
-                <div class="item"><strong>CI gates</strong><span class="ok">.github/workflows/ci.yml</span><div class="small">backend + frontend checks</div></div>
+                <div class="item tint-blue"><strong>QA / Recheck closure</strong><span class="ok">Z-1..Z-12 + N-1..N-8 بسته</span><div class="small">باگ‌های QA و recheck traceable</div></div>
+                <div class="item tint-emerald"><strong>Tests / Schema</strong><span class="ok">606 tests • 7 migrations</span><div class="small">pytest collected + Alembic</div></div>
+                <div class="item tint-violet"><strong>Supply chain</strong><span class="ok">0 high/critical audit findings</span><div class="small">pip-audit clean + npm audit --audit-level=high (N-5)</div></div>
+                <div class="item tint-amber"><strong>CI gates</strong><span class="ok">.github/workflows/ci.yml</span><div class="small">backend + frontend checks</div></div>
               </div>
-              <div class="card reveal" style="--d:.16s" style="margin-top:10px;">
+              <div class="card reveal tint-emerald" style="--d:.16s; margin-top:10px;">
                 <h3>Hardening highlights</h3>
                 <ul>
                   <li>Vendored assets (marked, DOMPurify, Bootstrap Icons <code>N-7</code>) زیر CSP سخت‌گیرانه.</li>
@@ -456,18 +629,33 @@
                   <li>Dual audit (JSON log + DB audit_log) برای ردیابی و پاسخ‌گویی.</li>
                 </ul>
               </div>
+              <details class="owasp-matrix reveal" style="--d:.22s">
+                <summary><span>OWASP Top 10:2025 — ماتریس کامل A01–A10 (کلیک کنید)</span><span class="hint">کنترل + وضعیت</span></summary>
+                <div class="owasp-grid">
+                  <div class="owasp-item"><div><span class="id">A01</span><span class="name">Broken Access Control</span></div><div class="ctrl">RBAC در سرویس، چک نقش/هویت DB، builder-cannot-validate.</div><div class="status">کنترل شده (Z-1/N-8)</div></div>
+                  <div class="owasp-item"><div><span class="id">A02</span><span class="name">Security Misconfiguration</span></div><div class="ctrl">پیش‌فرض production، CSP/headers، health مینیمال، docs خاموش در prod.</div><div class="status">کنترل شده (A02/N-7)</div></div>
+                  <div class="owasp-item"><div><span class="id">A03</span><span class="name">Supply Chain Failures</span></div><div class="ctrl">pip-audit + npm audit در CI، pin/lock، vendored assets.</div><div class="status">کنترل شده (N-5/N-7)</div></div>
+                  <div class="owasp-item"><div><span class="id">A04</span><span class="name">Cryptographic Failures</span></div><div class="ctrl">Argon2id، JWT secret از env، رد secret ضعیف/placeholder.</div><div class="status">کنترل شده</div></div>
+                  <div class="owasp-item"><div><span class="id">A05</span><span class="name">Injection</span></div><div class="ctrl">Pydantic + <code>_clean_text</code> (U+2800)، SQL پارامتری، بدون v-html.</div><div class="status">کنترل شده (Z-4/N-3)</div></div>
+                  <div class="owasp-item"><div><span class="id">A06</span><span class="name">Insecure Design</span></div><div class="ctrl">گیت‌های انسانی، proposal امضاشده، محدودیت rate/input، CAS.</div><div class="status">کنترل شده (Z-1/Z-2/Z-9)</div></div>
+                  <div class="owasp-item"><div><span class="id">A07</span><span class="name">Authentication Failures</span></div><div class="ctrl">Argon2id + JWT+tv، dummy timing، failure-only rate limit.</div><div class="status">کنترل شده (N-4/N-6)</div></div>
+                  <div class="owasp-item"><div><span class="id">A08</span><span class="name">Integrity Failures</span></div><div class="ctrl">مهاجرت Alembic نسخه‌بندی‌شده، dependency audit/CI.</div><div class="status">کنترل شده + gap عملیاتی backup</div></div>
+                  <div class="owasp-item"><div><span class="id">A09</span><span class="name">Logging &amp; Alerting Failures</span></div><div class="ctrl">gantry.audit JSON + audit_log DB، بدون لاگ secret.</div><div class="status">کنترل شده (N-1)</div></div>
+                  <div class="owasp-item"><div><span class="id">A10</span><span class="name">Exceptional Conditions</span></div><div class="ctrl">خطای یکنواخت، fail-closed، بدون نشت جزئیات داخلی/SSE خام.</div><div class="status">کنترل شده (Z-6/N-2/N-8)</div></div>
+                </div>
+              </details>
             </div>
             <div class="diagram reveal" style="--d:.14s">
               <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="OWASP and CI scorecard">
                 <defs>
                   <style>
                     .b{fill:#fff;stroke:#94a3b8;stroke-width:1.2}
-                    .t{font:12px Vazirmatn,Tahoma,sans-serif;fill:#1f2937}
-                    .s{font:10.5px Vazirmatn,Tahoma,sans-serif;fill:#475569}
+                    .t{font:14px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-text)}
+                    .s{font:12px Vazirmatn,Tahoma,sans-serif;fill:var(--svg-sub)}
                     .g{fill:#dcfce7;stroke:#166534}
                   </style>
                 </defs>
-                <g class="node-hover"><rect x="30" y="25" width="700" height="255" rx="14" class="b"/><text x="380" y="50" text-anchor="middle" class="t">OWASP Top 10:2025 — کنترل‌ها و شواهد</text>
+                <g class="node-hover"><rect x="30" y="25" width="700" height="255" rx="14" style="fill:color-mix(in srgb, var(--blue-bg) 45%, var(--svg-box-fill));stroke:var(--blue);stroke-width:1.5"/><text x="380" y="50" text-anchor="middle" class="t">OWASP Top 10:2025 — کنترل‌ها و شواهد</text>
                 <rect x="55" y="72" width="210" height="48" rx="10" class="g"/><text x="160" y="92" text-anchor="middle" class="s">A01 Access Control</text><text x="160" y="108" text-anchor="middle" class="s">RBAC سرویس + تست</text>
                 <rect x="275" y="72" width="210" height="48" rx="10" class="g"/><text x="380" y="92" text-anchor="middle" class="s">A02 Misconfiguration</text><text x="380" y="108" text-anchor="middle" class="s">safe defaults/CSP/health trim</text>
                 <rect x="495" y="72" width="210" height="48" rx="10" class="g"/><text x="600" y="92" text-anchor="middle" class="s">A05 Injection</text><text x="600" y="108" text-anchor="middle" class="s">validation + sanitization</text>
@@ -501,7 +689,7 @@
   <script>
     (function () {
       const slides = Array.from(document.querySelectorAll('.slide'));
-      const notes = {"0": {"title": "Problem, Vision & Value", "station": 1, "hook": "بیایید از یک سؤال ساده شروع کنیم: اگر Agent سریع کد بزند ولی هیچ‌کس مسیر تصمیمش را نبینَد، واقعاً می‌شود به خروجی‌اش اعتماد کرد؟", "beats": ["<strong>مشکل واقعی</strong> — <strong>سرعت بدون کنترل</strong>: Agent خروجی می‌سازد، اما <strong>مسیر تصمیم</strong> و <strong>مسئولیت تأیید</strong> شفاف نیست.", "<strong>راه‌حل Gantry</strong> — <strong>Funnel انسانی</strong>: کار در <strong>۶ مرحله ثابت</strong> جلو می‌رود و هر حرکت <strong>قانون + ردپا</strong> دارد.", "<strong>ارزش برای تیم/کلاینت</strong> — <strong>سرعت Agent</strong> حفظ می‌شود، ولی <strong>اعتماد و دفاع‌پذیری</strong> با RBAC و audit بالا می‌رود.", "<strong>شواهد واقعی</strong> — <strong>606 تست</strong> (pytest collected)، <strong>7 migration</strong> Alembic، نگاشت <strong>OWASP Top 10:2025</strong>، UI فارسی/RTL با <strong>Vue 3 + PrimeVue 4</strong>."], "why": "مسئله: اتوماسیون بدون حکمرانی ریسک خطا و سوءاستفاده می‌سازد ← تصمیم ما: workflow ثابت + RBAC + audit trail تا اجرا سریع اما قابل کنترل باشد.", "transition": "حالا که مسئله و هدف روشن شد، بریم سراغ این‌که این کنترل در چه معماری لایه‌ای پیاده شده.", "demoCue": "باز کن: <code>README.md</code> و خط <code>Spec → Ready → Building → Checks → Validation → Done</code> را نشان بده.", "qa": "س: چرا Agent را آزاد نمی‌گذارید؟ ج: چون سرعت بدون gate انسانی ریسک امنیت/کیفیت می‌سازد؛ Gantry اجرا را محدود، شفاف و قابل ممیزی می‌کند."}, "1": {"title": "Layered Architecture", "station": 2, "hook": "اینجا می‌خواهم نشان بدهم Gantry «یک صفحه UI» نیست؛ یک سیستم لایه‌بندی‌شده با مرزهای مشخص است.", "beats": ["<strong>Frontend (Vue 3/PrimeVue 4)</strong> — <strong>UI فارسی/RTL</strong> با 3 تم و <strong>OpenAPI client</strong> تولیدشده؛ بدون <code>v-html</code>.", "<strong>API + Schemas</strong> — <code>app/api</code> مرز HTTP نازک (JWT <strong>tv check</strong>، rate limit)؛ <code>app/schemas</code> اعتبارسنجی سخت‌گیرانه با <strong>_clean_text</strong>، حذف invisible chars (از جمله <strong>U+2800</strong>) و نرمال‌سازی فارسی/عربی.", "<strong>Services (قانون دامنه)</strong> — <strong>RBAC + workflow</strong> در <code>app/services</code>؛ شامل <strong>chat_proposals</strong> و auth با <strong>Argon2id + dummy timing check</strong>.", "<strong>Repositories + Data/Worker</strong> — الگوی <strong>Repository</strong> (Memory برای تست سریع، PostgreSQL برای production)؛ <strong>7 migration Alembic</strong> + constraints/indexes؛ <code>app/worker</code> runner ایزوله."], "why": "مسئله: قاطی‌شدن قانون/HTTP/DB نگهداری و امنیت را خراب می‌کند ← تصمیم ما: تفکیک لایه‌ای تا قانون در یک نقطه enforce شود و تست/تعویض backend ممکن باشد.", "transition": "با این معماری، حالا ببینیم قانون گردش کار و نقش‌ها دقیقاً چطور enforce می‌شود.", "demoCue": "نشان بده: ساختار <code>app/api</code>, <code>app/schemas</code>, <code>app/services</code>, <code>app/repositories/factory.py</code>, <code>app/worker/runner.py</code>.", "qa": "س: چرا این همه لایه؟ ج: چون مرز شفاف یعنی باگ/نفوذ در یک لایه منتشر نمی‌شود و business rule فقط در service کنترل می‌شود."}, "2": {"title": "Workflow & RBAC", "station": 3, "hook": "قلب Gantry همین‌جاست: کار آزاد جابه‌جا نمی‌شود، بلکه از یک state machine شفاف عبور می‌کند.", "beats": ["<strong>۶ مرحله ثابت</strong> — <code>Spec → Ready → Building → Checks → Validation → Done</code>؛ هر انتقال <strong>مجاز/غیرمجاز</strong> مشخص است.", "<strong>مرز Human/Agent</strong> — Human تصمیم‌های حکمرانی را می‌گیرد؛ Agent فقط <strong>transitionهای مجاز</strong> را اجرا می‌کند (RBAC در سرویس).", "<strong>کنترل همزمانی</strong> — <strong>atomic card claim</strong> + optimistic locking با <strong>expected_version (CAS)</strong>؛ تعارض یعنی <code>409</code> نه overwrite خاموش.", "<strong>قاعده کلیدی کیفیت</strong> — <strong>Builder cannot validate own work</strong>؛ سازنده نمی‌تواند همان کارت را Done کند."], "why": "مسئله: race condition و self-approval اعتماد به خروجی را می‌شکند ← تصمیم ما: state machine + CAS + تفکیک نقش‌ها تا گردش کار قابل اثبات باشد.", "transition": "حالا مهم‌ترین بخش امنیتی AI را می‌بینیم: وقتی Agent در چت پیشنهاد تغییر می‌دهد چه اتفاقی می‌افتد.", "demoCue": "در UI پنل Rules را باز کن؛ اگر لازم شد کد: <code>app/services/cards.py</code> و <code>app/schemas/cards.py</code>.", "qa": "س: اگر دو Agent همزمان یک کارت را بردارند؟ ج: claim اتمیک است و ویرایش هم با expected_version محافظت می‌شود؛ نتیجه تعارض کنترل‌شده (409) است."}, "3": {"title": "AI Chat Security", "station": 4, "hook": "این اسلاید جواب سؤال سخت امنیتی است: اگر مدل چیزی خطرناک پیشنهاد داد، سیستم اجراش می‌کند؟", "beats": ["<strong>گیت ورودی (Z-2)</strong> — محدودیت <strong>input/token/model/rate</strong> قبل از پردازش پرهزینه و اقدامات حساس.", "<strong>Write-tool interception (Z-1)</strong> — عمل نوشتنی مستقیم اجرا نمی‌شود؛ تبدیل به <strong>proposal امضاشده</strong>، actor-bound، تک‌مصرف، با TTL <strong>۵ دقیقه</strong>.", "<strong>Confirm امن (N-8)</strong> — ترتیب چک‌ها مهم است: <strong>replay check</strong> قبل از arg lookup (<code>409</code>)، و پاسخ درست <code>403/409</code> برای actionهای ردشده.", "<strong>خطای امن (Z-6)</strong> — SSE error frame عمومی؛ <strong>جزئیات داخلی/provider لو نمی‌رود</strong>."], "why": "مسئله: prompt injection می‌تواند مدل را به اقدام ناخواسته تحریک کند ← تصمیم ما: هیچ write مستقیمی نداریم؛ فقط proposal امضاشده + تأیید انسان + اجرای RBAC.", "transition": "امنیت فقط در چت نیست؛ اجرای Agent روی کد و نشست‌های کاربر هم باید کنترل‌شده باشد.", "demoCue": "در Chat یک درخواست نوشتنی نشان بده و مرحله Confirm را توضیح بده. کد: <code>app/services/chat_proposals.py</code>, <code>app/api/chat.py</code>.", "qa": "س: prompt injection چه می‌کند؟ ج: حداکثر یک proposal می‌سازد؛ بدون تأیید انسان و عبور از چک‌های replay/actor/RBAC اجرایی نمی‌شود."}, "4": {"title": "Runner, Auth & Audit", "station": 5, "hook": "حتی وقتی decision امن گرفتیم، اجرای Agent روی کد واقعی هنوز می‌تواند خطرناک باشد؛ اینجا لایه‌های ایمنی عملیاتی وارد می‌شوند.", "beats": ["<strong>Runner ایزوله (N-2)</strong> — اجرای Agent در <strong>git worktree</strong> موقت؛ diff از <strong>start_sha</strong>؛ workspace اصلی دست‌نخورده می‌ماند.", "<strong>Fail-closed gates</strong> — اگر <strong>no-change</strong>، تست fail یا خطای git رخ دهد، کارت به checks نمی‌رود (پیشرفت假的 ثبت نمی‌شود).", "<strong>Auth hardening</strong> — JWT با <strong>token_version (tv)</strong> برای invalidation (N-4)؛ login rate-limit <strong>failure-only</strong> (N-6)؛ Argon2id + dummy timing check.", "<strong>Dual observability (N-1)</strong> — <code>gantry.audit</code> JSON log + جدول DB <code>audit_log</code> برای debug و پاسخ‌گویی."], "why": "مسئله: اجرای Agent می‌تواند workspace را خراب کند یا پیشرفت جعلی بسازد ← تصمیم ما: ایزوله‌سازی + fail-closed + ابطال نشست + audit دوگانه.", "transition": "در اسلاید آخر همه این‌ها را به زبان امنیت/کیفیت و CI جمع‌بندی می‌کنیم.", "demoCue": "کد: <code>app/worker/runner.py</code>, <code>app/services/auth.py</code>, <code>app/api/deps.py</code>. DB: <code>docs/demo_queries.sql</code> (query 1/2/6/8) در DBeaver.", "qa": "س: اگر Agent کد را عوض کند ولی تست‌ها fail شوند؟ ج: runner fail-closed است؛ کارت به checks منتقل نمی‌شود و گزارش خطا ثبت می‌شود."}, "5":{"title": "OWASP, Supply Chain & CI", "station": 6, "hook": "جمع‌بندی من این است: Gantry فقط دمو نیست؛ برایش شواهد امنیت، کیفیت و تکرارپذیری داریم.", "beats": ["<strong>بسته‌شدن یافته‌ها</strong> — باگ‌های QA <strong>Z-1..Z-12</strong> و recheck <strong>N-1..N-8</strong> بسته شده‌اند (قابل ردگیری در کد/تست).", "<strong>OWASP A01–A10 (2025)</strong> — A01 RBAC، A02 تنظیم امن/health مینیمال، A03 supply-chain audit، A04 Argon2id/JWT secret، A05 ضد injection، A06 طراحی امن با proposal/گیت، A07 auth+tv+rate-limit، A08 مهاجرت/Alembic، A09 audit دوگانه، A10 fail-closed.", "<strong>Supply chain / Hardening</strong> — vendored assets (marked, DOMPurify, Bootstrap Icons <strong>N-7</strong>) زیر CSP؛ <strong>APP_ENV=production</strong> پیش‌فرض + health مینیمال (A02)؛ <strong>pip-audit</strong> و <strong>npm audit --audit-level=high</strong> = 0.", "<strong>CI تکرارپذیر</strong> — <code>.github/workflows/ci.yml</code>: pytest، pip-audit، npm ci/audit، vue-tsc، build."], "why": "مسئله: بدون evidence امنیتی/کیفی ادعا قابل دفاع نیست ← تصمیم ما: کنترل + تست + CI + audit تا کیفیت قابل تکرار و ارائه باشد (docs/architecture.md بخش 12).", "transition": "اگر دوست دارید، ماتریس A01–A10 را باز کنم و هر مورد را با کنترل/فایل دقیق توضیح بدهم یا جمع‌بندی ۵ دقیقه‌ای را بگویم.", "demoCue": "روی Slide 6 ماتریس A01–A10 را باز کن؛ سپس <code>docs/architecture.md</code> (بخش 12) و <code>.github/workflows/ci.yml</code> را نشان بده.", "qa": "س: از OWASP 10 دقیقاً چه دارید؟ ج: برای همه A01–A10 کنترل مشخص داریم (RBAC، config امن، supply-chain audit، crypto/auth، injection defense، secure design، logging، fail-closed) با evidence کد/تست/CI و gapهای صادقانه مثل backup و Redis چندنمونه‌ای."}};
+      const notes = {"0": {"title": "Problem, Vision & Value", "station": 1, "hook": "بیایید از یک سؤال ساده شروع کنیم: اگر Agent سریع کد بزند ولی هیچ‌کس مسیر تصمیمش را نبینَد، واقعاً می‌شود به خروجی‌اش اعتماد کرد؟", "beats": ["<strong>مشکل واقعی</strong> — <strong>سرعت بدون کنترل</strong>: Agent خروجی می‌سازد، اما <strong>مسیر تصمیم</strong> و <strong>مسئولیت تأیید</strong> شفاف نیست.", "<strong>راه‌حل Gantry</strong> — <strong>Funnel انسانی</strong>: کار در <strong>۶ مرحله ثابت</strong> جلو می‌رود و هر حرکت <strong>قانون + ردپا</strong> دارد.", "<strong>ارزش برای تیم/کلاینت</strong> — <strong>سرعت Agent</strong> حفظ می‌شود، ولی <strong>اعتماد و دفاع‌پذیری</strong> با RBAC و audit بالا می‌رود.", "<strong>شواهد واقعی</strong> — <strong>606 تست</strong> (pytest collected)، <strong>7 migration</strong> Alembic، نگاشت <strong>OWASP Top 10:2025</strong>، UI فارسی/RTL با <strong>Vue 3 + PrimeVue 4</strong>."], "why": "مسئله: اتوماسیون بدون حکمرانی ریسک خطا و سوءاستفاده می‌سازد ← تصمیم ما: workflow ثابت + RBAC + audit trail تا اجرا سریع اما قابل کنترل باشد.", "transition": "حالا که مسئله و هدف روشن شد، بریم سراغ این‌که این کنترل در چه معماری لایه‌ای پیاده شده.", "demoCue": "باز کن: <code>README.md</code> و خط <code>Spec → Ready → Building → Checks → Validation → Done</code> را نشان بده.", "qa": "س: چرا Agent را آزاد نمی‌گذارید؟ ج: چون سرعت بدون gate انسانی ریسک امنیت/کیفیت می‌سازد؛ Gantry اجرا را محدود، شفاف و قابل ممیزی می‌کند."}, "1": {"title": "Layered Architecture", "station": 2, "hook": "اینجا می‌خواهم نشان بدهم Gantry «یک صفحه UI» نیست؛ یک سیستم لایه‌بندی‌شده با مرزهای مشخص است.", "beats": ["<strong>Frontend (Vue 3/PrimeVue 4)</strong> — <strong>UI فارسی/RTL</strong> با 3 تم و <strong>OpenAPI client</strong> تولیدشده؛ بدون <code>v-html</code>.", "<strong>API + Schemas</strong> — <code>app/api</code> مرز HTTP نازک (JWT <strong>tv check</strong>، rate limit)؛ <code>app/schemas</code> اعتبارسنجی سخت‌گیرانه با <strong>_clean_text</strong>، حذف invisible chars (از جمله <strong>U+2800</strong>) و نرمال‌سازی فارسی/عربی.", "<strong>Services (قانون دامنه)</strong> — <strong>RBAC + workflow</strong> در <code>app/services</code>؛ شامل <strong>chat_proposals</strong> و auth با <strong>Argon2id + dummy timing check</strong>.", "<strong>Repositories + Data/Worker</strong> — الگوی <strong>Repository</strong> (Memory برای تست سریع، PostgreSQL برای production)؛ <strong>7 migration Alembic</strong> + constraints/indexes؛ <code>app/worker</code> runner ایزوله."], "why": "مسئله: قاطی‌شدن قانون/HTTP/DB نگهداری و امنیت را خراب می‌کند ← تصمیم ما: تفکیک لایه‌ای تا قانون در یک نقطه enforce شود و تست/تعویض backend ممکن باشد.", "transition": "با این معماری، حالا ببینیم قانون گردش کار و نقش‌ها دقیقاً چطور enforce می‌شود.", "demoCue": "نشان بده: ساختار <code>app/api</code>, <code>app/schemas</code>, <code>app/services</code>, <code>app/repositories/factory.py</code>, <code>app/worker/runner.py</code>.", "qa": "س: چرا این همه لایه؟ ج: چون مرز شفاف یعنی باگ/نفوذ در یک لایه منتشر نمی‌شود و business rule فقط در service کنترل می‌شود."}, "2": {"title": "Workflow & RBAC", "station": 3, "hook": "قلب Gantry همین‌جاست: کار آزاد جابه‌جا نمی‌شود، بلکه از یک state machine شفاف عبور می‌کند.", "beats": ["<strong>۶ مرحله ثابت</strong> — <code>Spec → Ready → Building → Checks → Validation → Done</code>؛ هر انتقال <strong>مجاز/غیرمجاز</strong> مشخص است.", "<strong>مرز Human/Agent</strong> — Human تصمیم‌های حکمرانی را می‌گیرد؛ Agent فقط <strong>transitionهای مجاز</strong> را اجرا می‌کند (RBAC در سرویس).", "<strong>کنترل همزمانی</strong> — <strong>atomic card claim</strong> + optimistic locking با <strong>expected_version (CAS)</strong>؛ تعارض یعنی <code>409</code> نه overwrite خاموش.", "<strong>قاعده کلیدی کیفیت</strong> — <strong>Builder cannot validate own work</strong>؛ سازنده نمی‌تواند همان کارت را Done کند."], "why": "مسئله: race condition و self-approval اعتماد به خروجی را می‌شکند ← تصمیم ما: state machine + CAS + تفکیک نقش‌ها تا گردش کار قابل اثبات باشد.", "transition": "حالا مهم‌ترین بخش امنیتی AI را می‌بینیم: وقتی Agent در چت پیشنهاد تغییر می‌دهد چه اتفاقی می‌افتد.", "demoCue": "در UI پنل Rules را باز کن؛ اگر لازم شد کد: <code>app/services/cards.py</code> و <code>app/schemas/cards.py</code>.", "qa": "س: اگر دو Agent همزمان یک کارت را بردارند؟ ج: claim اتمیک است و ویرایش هم با expected_version محافظت می‌شود؛ نتیجه تعارض کنترل‌شده (409) است."}, "3": {"title": "AI Chat Security", "station": 4, "hook": "این اسلاید جواب سؤال سخت امنیتی است: اگر مدل چیزی خطرناک پیشنهاد داد، سیستم اجراش می‌کند؟", "beats": ["<strong>گیت ورودی (Z-2)</strong> — محدودیت <strong>input/token/model/rate</strong> قبل از پردازش پرهزینه و اقدامات حساس.", "<strong>Write-tool interception (Z-1)</strong> — عمل نوشتنی مستقیم اجرا نمی‌شود؛ تبدیل به <strong>proposal امضاشده</strong>، actor-bound، تک‌مصرف، با TTL <strong>۵ دقیقه</strong>.", "<strong>Confirm امن (N-8)</strong> — ترتیب چک‌ها مهم است: <strong>replay check</strong> قبل از arg lookup (<code>409</code>)، و پاسخ درست <code>403/409</code> برای actionهای ردشده.", "<strong>خطای امن (Z-6)</strong> — SSE error frame عمومی؛ <strong>جزئیات داخلی/provider لو نمی‌رود</strong>."], "why": "مسئله: prompt injection می‌تواند مدل را به اقدام ناخواسته تحریک کند ← تصمیم ما: هیچ write مستقیمی نداریم؛ فقط proposal امضاشده + تأیید انسان + اجرای RBAC.", "transition": "امنیت فقط در چت نیست؛ اجرای Agent روی کد و نشست‌های کاربر هم باید کنترل‌شده باشد.", "demoCue": "در Chat یک درخواست نوشتنی نشان بده و مرحله Confirm را توضیح بده. کد: <code>app/services/chat_proposals.py</code>, <code>app/api/chat.py</code>.", "qa": "س: prompt injection چه می‌کند؟ ج: حداکثر یک proposal می‌سازد؛ بدون تأیید انسان و عبور از چک‌های replay/actor/RBAC اجرایی نمی‌شود."}, "4": {"title": "Runner, Auth & Audit", "station": 5, "hook": "حتی وقتی decision امن گرفتیم، اجرای Agent روی کد واقعی هنوز می‌تواند خطرناک باشد؛ اینجا لایه‌های ایمنی عملیاتی وارد می‌شوند.", "beats": ["<strong>Runner ایزوله (N-2)</strong> — اجرای Agent در <strong>git worktree</strong> موقت؛ diff از <strong>start_sha</strong>؛ workspace اصلی دست‌نخورده می‌ماند.", "<strong>Fail-closed gates</strong> — اگر <strong>no-change</strong>، تست fail یا خطای git رخ دهد، کارت به checks نمی‌رود (پیشرفت جعلی ثبت نمی‌شود).", "<strong>Auth hardening</strong> — JWT با <strong>token_version (tv)</strong> برای invalidation (N-4)؛ login rate-limit <strong>failure-only</strong> (N-6)؛ Argon2id + dummy timing check.", "<strong>Dual observability (N-1)</strong> — <code>gantry.audit</code> JSON log + جدول DB <code>audit_log</code> برای debug و پاسخ‌گویی."], "why": "مسئله: اجرای Agent می‌تواند workspace را خراب کند یا پیشرفت جعلی بسازد ← تصمیم ما: ایزوله‌سازی + fail-closed + ابطال نشست + audit دوگانه.", "transition": "در اسلاید آخر همه این‌ها را به زبان امنیت/کیفیت و CI جمع‌بندی می‌کنیم.", "demoCue": "کد: <code>app/worker/runner.py</code>, <code>app/services/auth.py</code>, <code>app/api/deps.py</code>. DB: <code>docs/demo_queries.sql</code> (query 1/2/6/8) در DBeaver.", "qa": "س: اگر Agent کد را عوض کند ولی تست‌ها fail شوند؟ ج: runner fail-closed است؛ کارت به checks منتقل نمی‌شود و گزارش خطا ثبت می‌شود."}, "5":{"title": "OWASP, Supply Chain & CI", "station": 6, "hook": "جمع‌بندی من این است: Gantry فقط دمو نیست؛ برایش شواهد امنیت، کیفیت و تکرارپذیری داریم.", "beats": ["<strong>بسته‌شدن یافته‌ها</strong> — باگ‌های QA <strong>Z-1..Z-12</strong> و recheck <strong>N-1..N-8</strong> بسته شده‌اند (قابل ردگیری در کد/تست).", "<strong>OWASP A01–A10 (2025)</strong> — A01 RBAC، A02 تنظیم امن/health مینیمال، A03 supply-chain audit، A04 Argon2id/JWT secret، A05 ضد injection، A06 طراحی امن با proposal/گیت، A07 auth+tv+rate-limit، A08 مهاجرت/Alembic، A09 audit دوگانه، A10 fail-closed.", "<strong>Supply chain / Hardening</strong> — vendored assets (marked, DOMPurify, Bootstrap Icons <strong>N-7</strong>) زیر CSP؛ <strong>APP_ENV=production</strong> پیش‌فرض + health مینیمال (A02)؛ <strong>pip-audit</strong> و <strong>npm audit --audit-level=high</strong> = 0.", "<strong>CI تکرارپذیر</strong> — <code>.github/workflows/ci.yml</code>: pytest، pip-audit، npm ci/audit، vue-tsc، build."], "why": "مسئله: بدون evidence امنیتی/کیفی ادعا قابل دفاع نیست ← تصمیم ما: کنترل + تست + CI + audit تا کیفیت قابل تکرار و ارائه باشد (docs/architecture.md بخش 12).", "transition": "اگر دوست دارید، ماتریس A01–A10 را باز کنم و هر مورد را با کنترل/فایل دقیق توضیح بدهم یا جمع‌بندی ۵ دقیقه‌ای را بگویم.", "demoCue": "روی Slide 6 ماتریس A01–A10 را باز کن؛ سپس <code>docs/architecture.md</code> (بخش 12) و <code>.github/workflows/ci.yml</code> را نشان بده.", "qa": "س: از OWASP 10 دقیقاً چه دارید؟ ج: برای همه A01–A10 کنترل مشخص داریم (RBAC، config امن، supply-chain audit، crypto/auth، injection defense، secure design، logging، fail-closed) با evidence کد/تست/CI و gapهای صادقانه مثل backup و Redis چندنمونه‌ای."}};
       const notesPanel = document.getElementById('notesPanel');
       const notesContent = document.getElementById('notesContent');
       const layout = document.getElementById('layout');
