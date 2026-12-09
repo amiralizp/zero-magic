@@ -536,7 +536,7 @@ onMounted(() => {
       <Message v-if="cards.error" severity="error" :closable="false" class="mb-4">{{ cards.error }}</Message>
 
       <div v-if="cards.loading" class="grid gap-4 overflow-x-auto pb-2" style="grid-template-columns: repeat(6, minmax(280px, 1fr));">
-        <div v-for="s in STAGES" :key="s.value" class="p-4 rounded-2xl border" style="background: var(--surface-card); border-color: var(--color-border); min-inline-size: 280px; box-shadow: var(--shadow-card);">
+        <div v-for="s in STAGES" :key="s.value" class="p-4 rounded-2xl border" style="background: var(--surface-muted); border-color: var(--color-border); min-inline-size: 280px; box-shadow: var(--shadow-card);">
           <div class="h-1 rounded-full mb-4" :style="{ background: s.accent }"></div>
           <div class="flex items-center justify-between mb-4"><Skeleton width="7rem" height="1.25rem" /><Skeleton width="2rem" height="1.5rem" border-radius="999px" /></div>
           <Skeleton height="7.5rem" class="mb-3" border-radius="14px" />
@@ -556,7 +556,7 @@ onMounted(() => {
           :key="col.value"
           class="p-4 rounded-2xl border flex flex-col gap-3 transition-all duration-200"
           :style="{
-            background: dragOverStage === col.value ? col.soft : 'var(--surface-card)',
+            background: dragOverStage === col.value ? col.soft : 'var(--surface-muted)',
             borderColor: dragOverStage === col.value ? col.accent : 'var(--color-border)',
             minInlineSize: '280px',
             minHeight: '360px',
