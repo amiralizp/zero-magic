@@ -250,3 +250,36 @@ def test_real_client_translation_removed_fails():
     # This test is a manual proof, not an automated one. It is skipped by default.
     import pytest
     pytest.skip("manual proof only")
+def test_upstream_error_logs_model_status_kind_actor_without_secrets(monkeypatch, caplog):
+    secret = "sk-test-SECRET-DO-NOT-LOG"
+    prompt = "TOP_SECRET_PROMPT_TEXT"
+    exc = ChatUpstreamError(status=503, kind="upstream_5xx", detail=f"bad {secret}")
+
+    async def fake_complete(self, messages, model=None, temperature=0.7, max_tokens=2048, tools=None):
+        raise exc
+
+    monkeypatch.setattr(chat_api.ChatClient, "complete", fake_complete)
+    client = make_client(chat_api_key=secret)
+    actor_headers = headers()
+
+    with caplog.at_level("WARNING"):
+        response = client.post(
+            "/api/v1/chat/completions",
+            json={
+                "messages": [{"role": "user", "content": prompt}],
+                "model": "deepseek-flash",
+            },
+            headers=actor_headers,
+        )
+
+    assert response.status_code == 200
+    records = [r for r in caplog.records if "chat_upstream_error" in r.message]
+    assert records, caplog.text
+    message = " ".join(r.message for r in records)
+    assert "status=503" in message
+    assert "kind=upstream_5xx" in message
+    assert "model=deepseek-flash" in message
+    assert "actor_id=human:ada" in message
+    assert secret not in caplog.text
+    assert prompt not in caplog.text
+    assert "Authorization" not in caplog.text

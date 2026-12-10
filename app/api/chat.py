@@ -227,9 +227,12 @@ async def chat_completions(
         except ChatUpstreamError as exc:
             status = exc.status
             logger.warning(
-                "chat upstream error code=chat_upstream_error status=%s kind=%s",
+                "chat upstream error code=chat_upstream_error status=%s kind=%s model=%s actor_id=%s request_id=%s",
                 status,
                 exc.kind,
+                model,
+                actor.id,
+                getattr(request.state, "request_id", None),
             )
             if status is not None:
                 hint = chat_policy.upstream_hint(settings, status, getattr(exc, "detail", None))
