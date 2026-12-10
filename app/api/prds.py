@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 
 from ..config import Settings
 from ..presenters import card_to_read, prd_to_read
@@ -14,14 +14,18 @@ from ..schemas.prds import (
     BreakdownRead,
     BreakdownRequest,
     PRDCreate,
+    PRDDraftRequest,
+    PRDDraftResponse,
     PRDList,
     PRDRead,
 )
 from ..services import cards as card_service
 from ..services.breakdown import BreakdownService
+from ..services.prd_author import PRDAuthorService, to_response
 from ..repositories.factory import Repository
 from .deps import (
     get_breakdown_service,
+    get_prd_author_service,
     get_settings,
     get_store,
     require_actor,
@@ -85,6 +89,23 @@ async def get_prd(
 ) -> PRDRead:
     record = card_service.get_prd_or_404(store, prd_id)
     return prd_to_read(store, record)
+
+
+@router.post(
+    "/prds/draft",
+    response_model=PRDDraftResponse,
+    responses=_ERRORS,
+    summary="Draft a structured PRD from a rough idea",
+)
+async def draft_prd(
+    payload: PRDDraftRequest,
+    response: Response,
+    actor: Annotated[Actor, Depends(require_human)],
+    service: Annotated[PRDAuthorService, Depends(get_prd_author_service)],
+) -> PRDDraftResponse:
+    result = await service.run(actor, payload)
+    response.status_code = status.HTTP_201_CREATED if result.saved_prd_id else status.HTTP_200_OK
+    return to_response(result)
 
 
 @router.post(

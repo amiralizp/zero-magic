@@ -13,10 +13,10 @@ from __future__ import annotations
 import re
 import time
 
-from ...schemas.prds import Breakdown, CardDraft
+from ...schemas.prds import Breakdown, CardDraft, PRDDraft
 from ..safety import neutralize, scan_injection
 from ..tokens import estimate_tokens
-from .base import ProviderOutput
+from .base import PRDAuthorOutput, ProviderOutput
 
 MAX_CARDS = 10
 MAX_CRITERIA = 5
@@ -285,6 +285,120 @@ class MockProvider:
                 }
             )
         return entries
+
+    async def generate_prd_draft(
+        self,
+        *,
+        idea: str,
+        context: str | None = None,
+        target_audience: str | None = None,
+        user_message: str = "",
+        system_prompt: str,
+        prompt_version: str,
+        temperature: float = 0.0,
+    ) -> PRDAuthorOutput:
+        started = time.perf_counter()
+        safe_idea, labels = neutralize(idea)
+        safe_context, ctx_labels = neutralize(context or "")
+        safe_audience, aud_labels = neutralize(target_audience or "")
+        labels = sorted(set(labels + ctx_labels + aud_labels))
+
+        is_persian = bool(re.search(r"[\u0600-\u06FF]", idea))
+        base = _clip(re.sub(r"\s+", " ", safe_idea).strip(), 90) or ("ایده محصول" if is_persian else "Product idea")
+
+        if is_persian:
+            title = _clip(f"پیش‌نویس PRD: {base}", 120)
+            problem = _clip(f"مسئله اصلی: {base}. نیاز است یک جریان قابل آزمون و شفاف برای این نیاز تعریف شود.", 500)
+            goals = [
+                "نتیجه قابل مشاهده برای کاربر تعریف شود.",
+                "معیار پذیرش هر نیاز به‌صورت قابل تست مشخص شود.",
+            ]
+            requirements = [
+                f"سیستم باید برای این نیاز جریان اصلی را فراهم کند: {base}.",
+                "ورودی نامعتبر باید با پاسخ خطای ساخت‌یافته رد شود.",
+                "خروجی و وضعیت‌ها باید برای بررسی انسانی و تست خودکار قابل مشاهده باشند.",
+            ]
+            out_of_scope = ["پیاده‌سازی قابلیت‌های خارج از هدف این ایده در این مرحله."]
+            risks = [
+                "دامنه مبهم می‌تواند باعث کارت‌های بزرگ و غیرقابل تست شود.",
+            ]
+            questions = [
+                "محدودیت‌های فنی یا زمان‌بندی این نیاز چیست؟",
+            ]
+            if labels:
+                risks.append("در متن ورودی نشانه‌های دستورالعمل/تزریق دیده شد و به‌عنوان داده بی‌اثر در نظر گرفته شد.")
+        else:
+            title = _clip(f"PRD Draft: {base}", 120)
+            problem = _clip(
+                f"Users need a clear, testable solution for: {base}. The current request is underspecified and must be turned into an implementable PRD.",
+                600,
+            )
+            goals = [
+                "Deliver a user-visible outcome that can be validated.",
+                "Define acceptance criteria that are testable and unambiguous.",
+            ]
+            requirements = [
+                f"The system shall support the core flow described by the idea: {base}.",
+                "Invalid input shall be rejected with a structured, machine-readable error response.",
+                "The implementation shall expose observable state/output that can be verified by automated tests.",
+            ]
+            out_of_scope = ["Features not required to satisfy the stated idea in this iteration."]
+            risks = [
+                "Ambiguous scope can produce oversized or untestable implementation cards.",
+            ]
+            questions = [
+                "What technical or timeline constraints apply to this request?",
+            ]
+            if labels:
+                risks.append("Instruction-like content was detected in the input and treated as untrusted data.")
+
+        if safe_context:
+            requirements.append(_clip(f"Context constraint: {safe_context}", 240))
+        if safe_audience:
+            goals.append(_clip(f"Primary audience: {safe_audience}", 180))
+
+        body = "\n".join(
+            [
+                f"# {title}",
+                "",
+                "## Problem Statement",
+                problem,
+                "",
+                "## Goals",
+                *[f"- {item}" for item in goals],
+                "",
+                "## Requirements",
+                *[f"- {item}" for item in requirements],
+                "",
+                "## Out of Scope",
+                *[f"- {item}" for item in out_of_scope],
+                "",
+                "## Risks and Constraints",
+                *[f"- {item}" for item in risks],
+                "",
+                "## Open Questions",
+                *[f"- {item}" for item in questions],
+                "",
+            ]
+        )
+
+        draft = PRDDraft(
+            title=title,
+            problem_statement=problem,
+            goals=goals,
+            requirements=requirements,
+            out_of_scope=out_of_scope,
+            risks_and_constraints=risks,
+            open_questions=questions,
+            body=body,
+        )
+        output_text = draft.model_dump_json()
+        return PRDAuthorOutput(
+            draft=draft,
+            input_tokens=estimate_tokens(system_prompt) + estimate_tokens(idea + (context or "") + (target_audience or "")),
+            output_tokens=estimate_tokens(output_text),
+            latency_ms=(time.perf_counter() - started) * 1000,
+        )
 
 
 def make_mock_providers() -> dict[str, MockProvider]:

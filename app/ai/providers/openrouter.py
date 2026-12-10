@@ -12,9 +12,9 @@ import time
 
 import httpx
 
-from ...schemas.prds import Breakdown
+from ...schemas.prds import Breakdown, PRDDraft
 from ..tokens import estimate_tokens
-from .base import ProviderError, ProviderOutput
+from .base import PRDAuthorOutput, ProviderError, ProviderOutput
 
 
 def _content_to_text(content: object) -> str:
@@ -114,6 +114,63 @@ class OpenRouterProvider:
         output_tokens = int(usage.get("completion_tokens") or estimate_tokens(content))
         return ProviderOutput(
             breakdown=breakdown,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            latency_ms=(time.perf_counter() - started) * 1000,
+        )
+
+    async def generate_prd_draft(
+        self,
+        *,
+        idea: str = "",
+        context: str | None = None,
+        target_audience: str | None = None,
+        user_message: str,
+        system_prompt: str,
+        prompt_version: str,
+        temperature: float = 0.0,
+    ) -> PRDAuthorOutput:
+        started = time.perf_counter()
+        payload = {
+            "model": self.name,
+            "temperature": temperature,
+            "max_tokens": 2500,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message},
+            ],
+        }
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+            "X-Title": "Zero Magic Funnel",
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.post(
+                    f"{self._base_url}/chat/completions",
+                    headers=headers,
+                    json=payload,
+                )
+        except httpx.HTTPError as exc:
+            raise ProviderError(f"Network error calling {self.name}.") from exc
+
+        if response.status_code >= 400:
+            raise ProviderError(f"{self.name} returned HTTP {response.status_code}.")
+        try:
+            data = response.json()
+            choice = data["choices"][0]
+            content = _content_to_text(choice["message"].get("content"))
+            draft = PRDDraft.model_validate_json(_extract_json_object(content))
+        except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise ProviderError(f"{self.name} returned unusable output.") from exc
+
+        usage = data.get("usage") or {}
+        input_tokens = int(usage.get("prompt_tokens") or estimate_tokens(system_prompt + user_message))
+        output_tokens = int(usage.get("completion_tokens") or estimate_tokens(content))
+        return PRDAuthorOutput(
+            draft=draft,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             latency_ms=(time.perf_counter() - started) * 1000,
