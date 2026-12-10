@@ -57,6 +57,9 @@ _AGENT_ENV_BLOCKED = {
     "GANTRY_TEST_DATABASE_URL",
     "CHAT_API_KEY",
     "OPENROUTER_API_KEY",
+    "RUNNER_GITHUB_TOKEN",
+    "GITHUB_TOKEN",
+    "GH_TOKEN",
 }
 
 
@@ -87,6 +90,7 @@ class RunResult:
     status: str
     branch: str | None = None
     detail: str | None = None
+    pr_url: str | None = None
 
 
 def _find_ready_agent_card(store: Repository) -> str:
@@ -201,6 +205,145 @@ def _metadata_number(meta: dict[str, object], *keys: str) -> float | None:
             if isinstance(value, (int, float)):
                 return float(value)
     return None
+
+
+def _redact(text: str | None, secret: str) -> str:
+    if not text:
+        return ""
+    if not secret:
+        return text
+    return text.replace(secret, "[REDACTED]")
+
+
+def _sanitize_error(exc: Exception | str, *, secret: str = "") -> str:
+    text = str(exc) if not isinstance(exc, str) else exc
+    text = _redact(text, secret)
+    return text.strip()[:500]
+
+
+def _github_repo_parts(repo: str) -> tuple[str, str]:
+    parts = (repo or "").strip().split("/")
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        raise ValueError("runner_github_repo must be in 'owner/repo' format")
+    return parts[0], parts[1]
+
+
+def _push_branch(repo_root: Path, branch: str, settings: object) -> None:
+    token = getattr(settings, "runner_github_token", "") or ""
+    repo = getattr(settings, "runner_github_repo", "") or ""
+    owner, name = _github_repo_parts(repo)
+    remote_url = f"https://github.com/{owner}/{name}.git"
+
+    askpass = None
+    askpass_path: Path | None = None
+    try:
+        # Use a temp askpass script so the token is not passed in git args.
+        # The token is only provided to this trusted git push subprocess.
+        if os.name == "nt":
+            askpass = tempfile.NamedTemporaryFile("w", delete=False, suffix=".cmd", encoding="utf-8")
+            askpass.write("@echo off\r\n")
+            askpass.write("echo %GANTRY_GIT_TOKEN%\r\n")
+        else:
+            askpass = tempfile.NamedTemporaryFile("w", delete=False, suffix=".sh", encoding="utf-8")
+            askpass.write("#!/bin/sh\n")
+            askpass.write("printf '%s\\n' \"$GANTRY_GIT_TOKEN\"\n")
+        askpass.close()
+        askpass_path = Path(askpass.name)
+        try:
+            askpass_path.chmod(0o700)
+        except Exception:
+            pass
+
+        # Trusted publish step only (not opencode/pytest). Start from sanitized env.
+        env = build_agent_env(settings)
+        env["GIT_ASKPASS"] = str(askpass_path)
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        env["GANTRY_GIT_TOKEN"] = token
+        env["GIT_USERNAME"] = "x-access-token"
+
+        proc = subprocess.run(
+            ["git", "push", "-u", remote_url, f"HEAD:refs/heads/{branch}"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+            env=env,
+        )
+        if proc.returncode != 0:
+            err = _sanitize_error((proc.stderr or proc.stdout or "").strip(), secret=token)
+            raise RuntimeError(f"git push failed ({proc.returncode}): {err[:500]}")
+    finally:
+        if askpass_path is not None:
+            try:
+                askpass_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+
+def _github_headers(token: str) -> dict[str, str]:
+    return {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+def _find_existing_pr(settings: object, branch: str) -> str | None:
+    import httpx
+
+    token = getattr(settings, "runner_github_token", "") or ""
+    repo = getattr(settings, "runner_github_repo", "") or ""
+    base = getattr(settings, "runner_github_base_branch", "main") or "main"
+    api_base = (getattr(settings, "runner_github_api_base", "https://api.github.com") or "https://api.github.com").rstrip("/")
+    owner, name = _github_repo_parts(repo)
+    url = f"{api_base}/repos/{owner}/{name}/pulls"
+    resp = httpx.get(
+        url,
+        params={"state": "open", "head": f"{owner}:{branch}", "base": base},
+        headers=_github_headers(token),
+        timeout=30.0,
+    )
+    if resp.status_code >= 400:
+        return None
+    data = resp.json()
+    if isinstance(data, list) and data:
+        item = data[0]
+        if isinstance(item, dict) and isinstance(item.get("html_url"), str):
+            return item["html_url"]
+    return None
+
+
+def _create_pull_request(settings: object, *, branch: str, title: str, body: str) -> str:
+    import httpx
+
+    token = getattr(settings, "runner_github_token", "") or ""
+    repo = getattr(settings, "runner_github_repo", "") or ""
+    base = getattr(settings, "runner_github_base_branch", "main") or "main"
+    api_base = (getattr(settings, "runner_github_api_base", "https://api.github.com") or "https://api.github.com").rstrip("/")
+    owner, name = _github_repo_parts(repo)
+    url = f"{api_base}/repos/{owner}/{name}/pulls"
+    payload = {"title": title, "head": branch, "base": base, "body": body}
+    resp = httpx.post(url, json=payload, headers=_github_headers(token), timeout=30.0)
+    if resp.status_code == 422:
+        existing = _find_existing_pr(settings, branch)
+        if existing:
+            return existing
+        # Fall through to sanitized error if no existing PR found.
+    if resp.status_code >= 400:
+        detail = _sanitize_error(resp.text, secret=token)
+        raise RuntimeError(f"GitHub PR creation failed ({resp.status_code}): {detail[:500]}")
+    data = resp.json()
+    pr_url = data.get("html_url") if isinstance(data, dict) else None
+    if not isinstance(pr_url, str) or not pr_url:
+        raise RuntimeError("GitHub PR creation failed: missing html_url")
+    return pr_url
+
+
+def _publish_enabled(settings: object) -> bool:
+    token = getattr(settings, "runner_github_token", "") or ""
+    repo = getattr(settings, "runner_github_repo", "") or ""
+    return bool(token.strip() and repo.strip())
 
 
 def run_card(
@@ -383,6 +526,52 @@ def run_card(
             )
             return RunResult(card_id=card_id, status=Stage.BUILDING.value, branch=branch, detail="tests_failed")
 
+        pr_url: str | None = None
+        if _publish_enabled(settings):
+            try:
+                _push_branch(worktree, branch, settings)
+                pr_title = f"{card_id}: {card.title}"
+                pr_body = (
+                    f"Automated runner PR for `{card_id}`.\n\n"
+                    f"## Goal\n{card.goal}\n\n"
+                    "## Acceptance criteria\n"
+                    + "\n".join(f"- {c}" for c in card.acceptance_criteria)
+                    + "\n\n## Changed files\n"
+                    + "\n".join(f"- {line}" for line in files_changed.splitlines() if line.strip())
+                    + "\n"
+                )
+                pr_url = _create_pull_request(settings, branch=branch, title=pr_title, body=pr_body)
+            except Exception as exc:
+                err = _sanitize_error(exc, secret=getattr(settings, "runner_github_token", "") or "")
+                _comment(
+                    store,
+                    assignee,
+                    card_id,
+                    "Runner error: failed to publish branch/PR; card kept in building\n"
+                    f"branch: {branch}\n"
+                    f"error: {err}",
+                )
+                return RunResult(
+                    card_id=card_id,
+                    status=Stage.BUILDING.value,
+                    branch=branch,
+                    detail="publish_failed",
+                )
+
+        _comment(
+            store,
+            assignee,
+            card_id,
+            "Runner summary\n"
+            f"branch: {branch}\n"
+            f"start_sha: {start_sha}\n"
+            f"status: committed\n"
+            f"files_changed:\n{files_changed}\n"
+            f"test_status: {test_status}\n"
+            + (f"pr_url: {pr_url}\n" if pr_url else "")
+            + f"duration_seconds: {duration:.2f}",
+        )
+
         try:
             card_service.transition_card(
                 store,
@@ -400,21 +589,9 @@ def run_card(
                 f"branch: {branch}\n"
                 f"error: {exc.code}: {exc.message}",
             )
-            return RunResult(card_id=card_id, status=Stage.BUILDING.value, branch=branch, detail=exc.code)
+            return RunResult(card_id=card_id, status=Stage.BUILDING.value, branch=branch, detail=exc.code, pr_url=pr_url)
 
-        _comment(
-            store,
-            assignee,
-            card_id,
-            "Runner summary\n"
-            f"branch: {branch}\n"
-            f"start_sha: {start_sha}\n"
-            f"status: committed\n"
-            f"files_changed:\n{files_changed}\n"
-            f"test_status: {test_status}\n"
-            f"duration_seconds: {duration:.2f}",
-        )
-        return RunResult(card_id=card_id, status=final_stage, branch=branch, detail="ok")
+        return RunResult(card_id=card_id, status=final_stage, branch=branch, detail="ok", pr_url=pr_url)
     except Exception as exc:
         _comment(store, assignee, card_id, f"Runner error: unexpected failure: {exc}")
         return RunResult(card_id=card_id, status=Stage.BUILDING.value, branch=branch, detail="runner_error")

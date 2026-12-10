@@ -22,7 +22,7 @@ APP = ROOT / "app"
 SQL_DRIVERS = {"pytds", "pyodbc", "sqlalchemy", "psycopg", "psycopg2", "pymssql"}
 
 # --- Allowlist (S8.8b) -------------------------------------------------------
-WIRING_POINTS = {"app/main.py", "app/api/deps.py"}
+WIRING_POINTS = {"app/main.py", "app/api/deps.py", "app/worker/__main__.py"}
 KNOWN_DEBT = {
     "app/presenters.py": "S8.11 presenters read actors through the repository",
 }
@@ -169,7 +169,10 @@ def _violations_for_source(source: str, rel: str) -> list[str]:
             if _is(mod, "app.api") or _is(mod, "app.presenters"):
                 found.append(f"{rel}:{lineno}: Worker imports HTTP/presenters ({mod})")
             if _is(mod, "app.repositories.factory"):
-                allowed = {"Repository"}
+                if rel in WIRING_POINTS:
+                    allowed = {"Repository", "build_repository"}
+                else:
+                    allowed = {"Repository"}
                 bad = [n for n in names if n not in allowed]
                 if bad:
                     found.append(
@@ -697,11 +700,13 @@ def test_api_and_web_do_not_execute_write_tools_directly():
         assert "execute_tool(" not in source, f"{rel}: web must not execute write tools directly"
 
 
-def test_runner_does_not_access_repository_directly():
-    # S37: runner must use services for actor/card operations, not store methods.
-    path = ROOT / "app" / "worker" / "runner.py"
-    source = path.read_text(encoding="utf-8")
-    assert "store.get_actor(" not in source
-    assert "store.list_cards(" not in source
-    assert "store.get_card(" not in source
-    assert "store.add_comment(" not in source
+def test_worker_modules_do_not_access_repository_directly():
+    # S37/S38: worker must use services for actor/card operations, not store methods.
+    for rel in ("app/worker/runner.py", "app/worker/loop.py"):
+        source = (ROOT / rel).read_text(encoding="utf-8")
+        assert "store.get_actor(" not in source, rel
+        assert "store.list_cards(" not in source, rel
+        assert "store.get_card(" not in source, rel
+        assert "store.add_comment(" not in source, rel
+        assert "store.create_" not in source, rel
+        assert "store.update_" not in source, rel
