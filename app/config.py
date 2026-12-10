@@ -35,6 +35,9 @@ DEFAULT_TOKEN_TTL_SECONDS = 3600
 DEFAULT_RUNNER_TIMEOUT_SECONDS = 300
 DEFAULT_RUNNER_MAX_TURNS = 20
 DEFAULT_RUNNER_MAX_COST_USD = 1.0
+DEFAULT_RUNNER_POLL_INTERVAL_SECONDS = 10.0
+DEFAULT_RUNNER_GITHUB_API_BASE = "https://api.github.com"
+DEFAULT_RUNNER_GITHUB_BASE_BRANCH = "main"
 
 
 def _int(name: str, default: int) -> int:
@@ -140,6 +143,13 @@ class Settings:
     runner_max_turns: int = DEFAULT_RUNNER_MAX_TURNS
     runner_max_cost_usd: float = DEFAULT_RUNNER_MAX_COST_USD
     runner_agent_api_key: str = field(default="", repr=False)
+    runner_poll_interval_seconds: float = DEFAULT_RUNNER_POLL_INTERVAL_SECONDS
+
+    # Trusted post-test publisher only (NEVER passed to agent/test subprocess env).
+    runner_github_token: str = field(default="", repr=False)
+    runner_github_repo: str = ""
+    runner_github_base_branch: str = DEFAULT_RUNNER_GITHUB_BASE_BRANCH
+    runner_github_api_base: str = DEFAULT_RUNNER_GITHUB_API_BASE
 
     def __post_init__(self) -> None:
         if not self.chat_allowed_models:
@@ -150,6 +160,17 @@ class Settings:
             object.__setattr__(self, "runner_max_turns", DEFAULT_RUNNER_MAX_TURNS)
         if self.runner_max_cost_usd <= 0:
             object.__setattr__(self, "runner_max_cost_usd", DEFAULT_RUNNER_MAX_COST_USD)
+        if self.runner_poll_interval_seconds <= 0:
+            object.__setattr__(self, "runner_poll_interval_seconds", DEFAULT_RUNNER_POLL_INTERVAL_SECONDS)
+        repo = (self.runner_github_repo or "").strip()
+        if repo != self.runner_github_repo:
+            object.__setattr__(self, "runner_github_repo", repo)
+        base = (self.runner_github_base_branch or "").strip() or DEFAULT_RUNNER_GITHUB_BASE_BRANCH
+        if base != self.runner_github_base_branch:
+            object.__setattr__(self, "runner_github_base_branch", base)
+        api_base = (self.runner_github_api_base or "").strip() or DEFAULT_RUNNER_GITHUB_API_BASE
+        if api_base != self.runner_github_api_base:
+            object.__setattr__(self, "runner_github_api_base", api_base.rstrip("/"))
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -202,4 +223,15 @@ class Settings:
             runner_max_turns=_int("RUNNER_MAX_TURNS", DEFAULT_RUNNER_MAX_TURNS),
             runner_max_cost_usd=_float("RUNNER_MAX_COST_USD", DEFAULT_RUNNER_MAX_COST_USD),
             runner_agent_api_key=os.getenv("RUNNER_AGENT_API_KEY", ""),
+            runner_poll_interval_seconds=_float(
+                "RUNNER_POLL_INTERVAL_SECONDS", DEFAULT_RUNNER_POLL_INTERVAL_SECONDS
+            ),
+            runner_github_token=os.getenv("RUNNER_GITHUB_TOKEN", ""),
+            runner_github_repo=os.getenv("RUNNER_GITHUB_REPO", ""),
+            runner_github_base_branch=os.getenv(
+                "RUNNER_GITHUB_BASE_BRANCH", DEFAULT_RUNNER_GITHUB_BASE_BRANCH
+            ),
+            runner_github_api_base=os.getenv(
+                "RUNNER_GITHUB_API_BASE", DEFAULT_RUNNER_GITHUB_API_BASE
+            ),
         )

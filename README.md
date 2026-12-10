@@ -112,7 +112,38 @@ Key rules enforced by backend services:
 - `POST /api/v1/auth/accept-invite` - accept invite and create account (public)
 - Frontend invite activation page: `/invite/:token`
 
-## 5) Testing & Verification
+## 5) Automated Agent Worker (Phase 2B)
+
+Run the worker loop to poll for `ready` cards assigned to an agent actor and execute them through the runner:
+
+```powershell
+cd zero-magic
+.\.venv\Scripts\python.exe -m app.worker --once
+# or continuous polling
+.\.venv\Scripts\python.exe -m app.worker --interval-seconds 10
+```
+
+Notes:
+- The worker only picks up cards in `ready` stage whose assignee is an `agent` actor. Unassigned/human-assigned/non-ready cards are ignored.
+- Assigning an agent is a human action (the trigger for unattended execution); the backend enforces this.
+- The runner executes in an isolated `git worktree`, scans card fields for prompt-injection before invoking `opencode`, enforces timeout/turn/cost guardrails, and keeps cards in `building` on failure.
+- Optional GitHub publishing (trusted post-test step): when configured, the runner pushes `card/<id>` and opens a PR after tests pass, then moves the card to `checks`. The GitHub token is never passed to `opencode`/`pytest` subprocesses.
+
+Runner/worker env vars:
+
+| Variable | Example / default | Purpose |
+|---|---|---|
+| `RUNNER_TIMEOUT_SECONDS` | `300` | Max wall-clock time for runner subprocess steps. |
+| `RUNNER_MAX_TURNS` | `20` | Runner turn cap (passed to opencode + metadata fail-closed). |
+| `RUNNER_MAX_COST_USD` | `1.0` | Runner cost cap (best-effort + metadata fail-closed). |
+| `RUNNER_AGENT_API_KEY` | *(empty)* | Optional dedicated agent credential exposed only as `OPENCODE_API_KEY` (never server secrets). |
+| `RUNNER_POLL_INTERVAL_SECONDS` | `10` | Worker poll interval for continuous mode. |
+| `RUNNER_GITHUB_TOKEN` | *(empty)* | Optional repo-scoped token used only by trusted post-test push/PR step (never passed to agent/tests). |
+| `RUNNER_GITHUB_REPO` | `owner/repo` | Target repo for runner PR publishing. |
+| `RUNNER_GITHUB_BASE_BRANCH` | `main` | PR base branch. |
+| `RUNNER_GITHUB_API_BASE` | `https://api.github.com` | GitHub API base (useful for tests/mocks). |
+
+## 6) Testing & Verification
 
 Backend tests:
 

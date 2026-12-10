@@ -1,6 +1,6 @@
 # Runner Threat Model (Phase 2A guardrails)
 
-Scope: `app/worker/runner.py` (`run_card`) executing an agent-assigned `ready` card via `opencode` in an isolated Git worktree. This document covers the current MVP runner guardrails and known residual risks.
+Scope: `app/worker/runner.py` (`run_card`) executing an agent-assigned `ready` card via `opencode` in an isolated Git worktree, plus the optional trusted post-test publisher (push + PR creation) and `app/worker/loop.py` polling worker. This document covers the current MVP runner guardrails and known residual risks.
 
 ## Trust boundaries
 
@@ -16,7 +16,8 @@ Scope: `app/worker/runner.py` (`run_card`) executing an agent-assigned `ready` c
   - `build_agent_env()` builds a strict allowlist env (minimal OS/runtime vars only) and passes it explicitly as `env=...` to `opencode`, `git`, and `pytest` subprocesses.
   - Server secrets are never passed: `JWT_SECRET`, `DATABASE_URL`, `GANTRY_TEST_DATABASE_URL`, `CHAT_API_KEY`, `OPENROUTER_API_KEY` are blocked/omitted.
   - Optional agent credential is scoped via dedicated `RUNNER_AGENT_API_KEY` only (exposed as `OPENCODE_API_KEY` when configured); no human/server JWT signing secrets are exposed.
-- **Residual risk:** any secret intentionally placed in allowlisted vars or committed to repo files can still leak.
+  - `RUNNER_GITHUB_TOKEN` (repo-scoped publish token) is confined to the trusted post-test publisher step (git push + GitHub PR API). It is never included in `build_agent_env()`, never passed to `opencode`/`pytest`, never embedded in git remote URLs/.git/config, and is redacted from captured errors/comments.
+- **Residual risk:** any secret intentionally placed in allowlisted vars or committed to repo files can still leak. A compromised repo or git credential helper could still expose publish credentials outside Gantry's process model.
 
 ### 2. Prompt injection via card fields
 - **Risk:** malicious instructions in card text steer the agent to ignore policy, exfiltrate data, or perform unsafe actions.
@@ -57,8 +58,8 @@ Scope: `app/worker/runner.py` (`run_card`) executing an agent-assigned `ready` c
   - Runner uses service-layer transitions (`card_service.transition_card/claim_card/add_comment`) which enforce RBAC and legal transitions.
   - Agent runner only claims and may move `ready/building -> checks` via existing rules; human-only transitions remain enforced by services (`checks -> validation`, `validation -> done`).
   - Runner uses scoped actor identity (assigned agent actor) and never receives server JWT signing secret.
-  - No merge/push/deploy actions are performed by runner.
-- **Residual risk:** compromised service logic or misconfigured roles could weaken enforcement; architecture/authorization tests should stay in CI.
+  - Runner does not merge/deploy. When GitHub publishing is configured, it may push a `card/<id>` branch and open a PR as a trusted post-test publisher step (after tests pass), but it never merges PRs or moves cards to `validation`/`done`.
+- **Residual risk:** compromised service logic or misconfigured roles could weaken enforcement; architecture/authorization tests should stay in CI. A repo-scoped publish token can still create/update PRs on the configured repository, so it must be least-privilege and rotated.
 
 ### 7. Host execution residual risk (`pytest`/commands run on host)
 - **Risk:** tests or agent-generated code execute arbitrary commands on the host with user-level permissions.
@@ -78,3 +79,9 @@ Guardrail-focused tests live in `tests/test_runner_guardrails.py` and existing r
 - turn cap fail-closed
 - cost cap fail-closed
 - timeout/no-change fail-closed behavior
+
+Phase 2B worker/publish tests live in `tests/test_worker_loop.py` and `tests/test_runner_publish.py`:
+- worker poll selection (`ready` + agent-assigned only)
+- push + PR happy path (mocked git push + GitHub API), PR URL/comment/checks transition
+- GitHub token isolation from `opencode`/`pytest` env and token redaction on publish errors
+- publish failure fail-closed (push/API error keeps card in `building`)
