@@ -38,6 +38,9 @@ DEFAULT_RUNNER_MAX_COST_USD = 1.0
 DEFAULT_RUNNER_POLL_INTERVAL_SECONDS = 10.0
 DEFAULT_RUNNER_GITHUB_API_BASE = "https://api.github.com"
 DEFAULT_RUNNER_GITHUB_BASE_BRANCH = "main"
+DEFAULT_EMBEDDING_PROVIDER = "auto"
+DEFAULT_EMBEDDING_MODEL = "openai/text-embedding-3-small"
+DEFAULT_EMBEDDING_TIMEOUT_SECONDS = 15.0
 
 
 def _int(name: str, default: int) -> int:
@@ -138,6 +141,15 @@ class Settings:
     openrouter_api_key: str | None = field(default=None, repr=False)
     openrouter_base_url: str = DEFAULT_OPENROUTER_BASE
 
+    # Embeddings for semantic search. auto uses a real provider when configured,
+    # otherwise falls back to the local lexical-hash embedder. Secrets are never
+    # logged, returned to clients, or passed to runner subprocesses.
+    embedding_provider: str = DEFAULT_EMBEDDING_PROVIDER
+    embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    embedding_api_base: str = ""
+    embedding_api_key: str = field(default="", repr=False)
+    embedding_timeout_seconds: float = DEFAULT_EMBEDDING_TIMEOUT_SECONDS
+
     # Runner guardrails (agent execution). Secrets are never passed through.
     runner_timeout_seconds: int = DEFAULT_RUNNER_TIMEOUT_SECONDS
     runner_max_turns: int = DEFAULT_RUNNER_MAX_TURNS
@@ -154,6 +166,26 @@ class Settings:
     def __post_init__(self) -> None:
         if not self.chat_allowed_models:
             object.__setattr__(self, "chat_allowed_models", (self.chat_model,))
+        provider = (self.embedding_provider or DEFAULT_EMBEDDING_PROVIDER).strip().lower()
+        if provider not in {"auto", "openai_compatible", "local_hash"}:
+            provider = DEFAULT_EMBEDDING_PROVIDER
+        if provider != self.embedding_provider:
+            object.__setattr__(self, "embedding_provider", provider)
+        model = (self.embedding_model or DEFAULT_EMBEDDING_MODEL).strip() or DEFAULT_EMBEDDING_MODEL
+        if model != self.embedding_model:
+            object.__setattr__(self, "embedding_model", model)
+        embedding_base = (self.embedding_api_base or "").strip().rstrip("/")
+        if embedding_base != self.embedding_api_base:
+            object.__setattr__(self, "embedding_api_base", embedding_base)
+        embedding_key = (self.embedding_api_key or "").strip()
+        if embedding_key != self.embedding_api_key:
+            object.__setattr__(self, "embedding_api_key", embedding_key)
+        timeout = self.embedding_timeout_seconds
+        if not isinstance(timeout, (int, float)) or timeout <= 0:
+            timeout = DEFAULT_EMBEDDING_TIMEOUT_SECONDS
+        timeout = min(float(timeout), 120.0)
+        if timeout != self.embedding_timeout_seconds:
+            object.__setattr__(self, "embedding_timeout_seconds", timeout)
         if self.runner_timeout_seconds < 1:
             object.__setattr__(self, "runner_timeout_seconds", DEFAULT_RUNNER_TIMEOUT_SECONDS)
         if self.runner_max_turns < 1:
@@ -219,6 +251,13 @@ class Settings:
             fallback_model=os.getenv("MODEL_FALLBACK", DEFAULT_FALLBACK_MODEL),
             openrouter_api_key=key,
             openrouter_base_url=os.getenv("OPENROUTER_BASE_URL", DEFAULT_OPENROUTER_BASE),
+            embedding_provider=os.getenv("EMBEDDING_PROVIDER", DEFAULT_EMBEDDING_PROVIDER),
+            embedding_model=os.getenv("EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL),
+            embedding_api_base=os.getenv("EMBEDDING_API_BASE", ""),
+            embedding_api_key=os.getenv("EMBEDDING_API_KEY", ""),
+            embedding_timeout_seconds=_float(
+                "EMBEDDING_TIMEOUT_SECONDS", DEFAULT_EMBEDDING_TIMEOUT_SECONDS
+            ),
             runner_timeout_seconds=_int("RUNNER_TIMEOUT_SECONDS", DEFAULT_RUNNER_TIMEOUT_SECONDS),
             runner_max_turns=_int("RUNNER_MAX_TURNS", DEFAULT_RUNNER_MAX_TURNS),
             runner_max_cost_usd=_float("RUNNER_MAX_COST_USD", DEFAULT_RUNNER_MAX_COST_USD),

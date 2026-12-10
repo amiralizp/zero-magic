@@ -170,6 +170,7 @@ PROTECTED = (
     RouteCase("get-prds", "GET", "/api/v1/prds", lambda c: ("/api/v1/prds", {}), 200),
     RouteCase("get-prd", "GET", "/api/v1/prds/{prd_id}", _get_prd, 200),
     RouteCase("post-breakdown", "POST", "/api/v1/prds/{prd_id}/breakdown", _post_breakdown, 201, "human_only"),
+    RouteCase("get-search", "GET", "/api/v1/search", lambda c: ("/api/v1/search", {"params": {"q": "comments"}}), 200),
     RouteCase("get-chat-models", "GET", "/api/v1/chat/models", lambda c: ("/api/v1/chat/models", {}), 200),
     RouteCase(
         "post-chat-completions",

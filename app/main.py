@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from .actors import SEED_ACTORS
 from .ai.providers.base import BreakdownProvider
 from .ai.registry import ProviderRegistry, build_providers
-from .api import assignment, auth, cards, comments, meta, prds, chat
+from .api import assignment, auth, cards, chat, comments, meta, prds, search
 from .config import Settings
 from .repositories.factory import Repository, build_repository
 from .errors import install_error_handlers
@@ -138,6 +138,7 @@ def create_app(
     async def request_id(request: Request, call_next):  # type: ignore[no-untyped-def]
         incoming = request.headers.get("X-Request-Id")
         request_id = incoming[:64] if incoming else uuid.uuid4().hex[:12]
+        request.state.request_id = request_id
         response = await call_next(request)
         response.headers["X-Request-Id"] = request_id
         if response.status_code == 429:
@@ -174,6 +175,7 @@ def create_app(
     app.include_router(assignment.router)
     app.include_router(prds.router)
     app.include_router(chat.router)
+    app.include_router(search.router)
 
     app.mount(
         "/console/assets",

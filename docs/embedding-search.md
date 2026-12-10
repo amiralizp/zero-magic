@@ -1,34 +1,46 @@
-# Embedding-based PRD search
+# Embedding-based search
 
-Local hashing embeddings, 1024 dimensions, cosine similarity.
-Documents are embedded once; each query is embedded at search time.
+Gantry supports semantic-style ranking for PRDs/cards with an honest provider chain.
 
-| Query | Expected | Top 1 | Score | Top 2 | Top 3 |
-| --- | --- | --- | ---: | --- | --- |
-| rate limit breakdown requests | prd-06 (Rate limit the public API) | prd-06 | 0.23 | prd-05 (0.10) | prd-11 (0.09) |
-| email a large export | prd-04 (Email large exports) | prd-04 | 0.43 | prd-19 (0.42) | prd-10 (0.33) |
-| assign a card to one person | prd-02 (Card assignment) | prd-02 | 0.54 | prd-08 (0.48) | prd-23 (0.40) |
-| keyboard focus label contrast | prd-23 (Keyboard and screen reader access) | prd-23 | 0.27 | prd-18 (0.07) | prd-07 (0.07) |
-| webhook retry backoff signature | prd-24 (Webhook delivery) | prd-24 | 0.29 | prd-06 (0.06) | prd-04 (0.04) |
-| نظرات کارت | prd-13 (نظرات کارت) | prd-13 | 0.41 | prd-01 (0.00) | prd-02 (0.00) |
+## Provider modes (`app/config.py` / env)
 
-Top-1 accuracy on these probes: 6/6.
+- `EMBEDDING_PROVIDER=auto` (default): use a real OpenAI-compatible embedding provider when configured; fall back to the local lexical-hash embedder when not configured or when the remote provider fails.
+- `EMBEDDING_PROVIDER=openai_compatible`: require a configured remote embedding endpoint.
+- `EMBEDDING_PROVIDER=local_hash`: force the offline lexical-hash embedder (deterministic, no network).
 
-## How it works
+Related settings:
 
-1. Tokenise on words and Persian/Arabic letter runs, case-folded.
-2. Hash each token into one of 1024 dimensions with a signed contribution.
-3. L2-normalise the vector so long PRDs are not favoured by length alone.
-4. Score a query with the dot product, which equals cosine similarity for
-   normalised vectors.
+- `EMBEDDING_MODEL` (default `openai/text-embedding-3-small`)
+- `EMBEDDING_API_BASE` (optional; defaults to `OPENROUTER_BASE_URL` when using OpenRouter-compatible config)
+- `EMBEDDING_API_KEY` (optional; falls back to `OPENROUTER_API_KEY` only when appropriate)
+- `EMBEDDING_TIMEOUT_SECONDS` (bounded positive timeout)
 
-## Limits and the next step
+Secrets are never logged, never returned by the API, and never passed to runner subprocesses.
 
-- This is lexical: `owner` does not retrieve `assignee` unless both words
-  appear. A real embedding model fixes that, at the cost of a network call
-  and a per-token bill.
-- No index is built for 25 documents. At a few thousand PRDs, store the
-  vectors in pgvector (week 5) and use an HNSW index; the `rank` interface
-  stays the same.
-- Similarity is not permission. Search results must still be filtered by
-  the actor's workspace and role before they are returned.
+## Local lexical-hash fallback
+
+The local embedder (`app/ai/embeddings.py`) is a deterministic hashing vectorizer (1024 dims, L2-normalized, cosine similarity). It is lexical: it matches shared vocabulary/tokens, not true semantic paraphrases. It exists so search works without external secrets and remains portable.
+
+## Real provider path
+
+`OpenAICompatibleEmbeddingProvider` calls `POST <base>/embeddings` with `model` + `input`, validates the returned vector, and raises sanitized errors (no key leakage). In `auto` mode, failures fall back to `local_hash` and the API response marks `is_fallback=true`.
+
+## API
+
+`GET /api/v1/search` (authenticated)
+
+Query params:
+
+- `q` (required, non-empty visible text, max 500 chars)
+- `kind` = `all` | `cards` | `prds` (default `all`)
+- `limit` = 1..50 (default `10`)
+
+Response includes ranked `items` (`id`, `kind`, `title`, `snippet`, `score`) and embedding metadata (`provider`, `model`, `is_fallback`).
+
+## Portability / storage
+
+Search ranking is computed in Python over repository records (`app/services/search.py`). No pgvector extension, no vector column, and no DB-specific vector operator is required; the same path works with the in-memory store and PostgreSQL.
+
+## Local demo script
+
+`scripts/embedding_ranking.py` still generates the lexical demo report using the local hash embedder.
