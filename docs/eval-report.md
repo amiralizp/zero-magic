@@ -57,3 +57,17 @@ Failing prompt/model combinations: v1/mock-strong, v1/mock-fast.
 - The gate used in this project: v2 on `mock-strong` must keep a 100% valid rate
   and a score of at least 85. Anything below that fails CI through
   `tests/test_evals.py`.
+
+## Live Real-Model Comparison (pending)
+
+**Status:** Pending live run (not executed in this environment). No live numbers fabricated.
+
+**Offline Mock Baseline (CI Gate) above remains the deterministic baseline** (evals/results.json, mock providers, no network).
+
+To run a real 2-model comparison locally and save live artifacts:
+
+``bash
+python scripts/compare_models.py --live --models openai/gpt-4o-mini,google/gemini-2.0-flash-001 --prompt v2 --limit 25 --max-cost-usd 1.0 --json-out evals/results-live.json --out docs/model-comparison.md
+``
+
+After a successful live run, paste/summarize the live table here (keep the mock baseline section above unchanged) and commit evals/results-live.json + updated docs.
