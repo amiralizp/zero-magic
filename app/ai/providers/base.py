@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from ...schemas.prds import Breakdown
+from ...schemas.prds import Breakdown, PRDDraft
 
 
 class ProviderError(RuntimeError):
@@ -19,6 +19,14 @@ class ProviderError(RuntimeError):
 @dataclass
 class ProviderOutput:
     breakdown: Breakdown
+    input_tokens: int
+    output_tokens: int
+    latency_ms: float
+
+
+@dataclass
+class PRDAuthorOutput:
+    draft: PRDDraft
     input_tokens: int
     output_tokens: int
     latency_ms: float

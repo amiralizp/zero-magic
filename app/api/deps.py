@@ -21,6 +21,7 @@ from ..schemas.actors import Actor, ActorRole
 from ..services import audit as audit_svc
 from ..services.auth import TokenIdentity, decode_token
 from ..services.breakdown import BreakdownService
+from ..services.prd_author import PRDAuthorService
 
 
 def get_store(request: Request) -> Repository:
@@ -136,3 +137,12 @@ def get_breakdown_service(
     limiter: Annotated[SlidingWindowLimiter, Depends(get_limiter)],
 ) -> BreakdownService:
     return BreakdownService(store, settings, registry, limiter)
+
+
+def get_prd_author_service(
+    store: Annotated[Repository, Depends(get_store)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    registry: Annotated[ProviderRegistry, Depends(get_registry)],
+    limiter: Annotated[SlidingWindowLimiter, Depends(get_limiter)],
+) -> PRDAuthorService:
+    return PRDAuthorService(store, settings, registry, limiter)

@@ -179,3 +179,86 @@ class BreakdownRead(BaseModel):
     usage: Usage
     duration_ms: int
     warnings: list[str] = Field(default_factory=list)
+
+
+def _clean_optional_text(value: str | None, *, max_length: int) -> str | None:
+    if value is None:
+        return None
+    cleaned = _clean(value)
+    if len(cleaned) > max_length:
+        raise ValueError(f"must be at most {max_length} characters")
+    return cleaned
+
+
+class PRDDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    idea: str = Field(min_length=10, max_length=4000)
+    context: str | None = Field(default=None, max_length=2000)
+    target_audience: str | None = Field(default=None, max_length=200)
+    model: str | None = Field(default=None, max_length=120)
+    save: bool = False
+
+    @field_validator("idea")
+    @classmethod
+    def _idea(cls, value: str) -> str:
+        return _clean(value, min_visible=10)
+
+    @field_validator("context")
+    @classmethod
+    def _context(cls, value: str | None) -> str | None:
+        return _clean_optional_text(value, max_length=2000)
+
+    @field_validator("target_audience")
+    @classmethod
+    def _target_audience(cls, value: str | None) -> str | None:
+        return _clean_optional_text(value, max_length=200)
+
+
+class PRDDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=3, max_length=120)
+    problem_statement: str = Field(min_length=10, max_length=2000)
+    goals: list[str] = Field(min_length=1, max_length=10)
+    requirements: list[str] = Field(min_length=1, max_length=20)
+    out_of_scope: list[str] = Field(default_factory=list, max_length=15)
+    risks_and_constraints: list[str] = Field(default_factory=list, max_length=15)
+    open_questions: list[str] = Field(default_factory=list, max_length=15)
+    body: str = Field(min_length=20, max_length=20_000)
+
+    @field_validator("title", "problem_statement", "body")
+    @classmethod
+    def _text(cls, value: str, info: object) -> str:
+        field_name = getattr(info, "field_name", None)
+        min_visible = 20 if field_name == "body" else 10 if field_name == "problem_statement" else 3
+        cleaned = _clean(value, min_visible=min_visible)
+        if field_name == "title" and len(cleaned) > 120:
+            raise ValueError("must be at most 120 characters")
+        return cleaned
+
+    @field_validator("goals", "requirements", "out_of_scope", "risks_and_constraints", "open_questions")
+    @classmethod
+    def _items(cls, value: list[str]) -> list[str]:
+        cleaned = [_clean(item) for item in value]
+        if len({item.casefold() for item in cleaned}) != len(cleaned):
+            raise ValueError("items must be unique")
+        return cleaned
+
+
+class PRDDraftResponse(BaseModel):
+    title: str
+    problem_statement: str
+    goals: list[str]
+    requirements: list[str]
+    out_of_scope: list[str]
+    risks_and_constraints: list[str]
+    open_questions: list[str]
+    body: str
+    prompt_version: str
+    model: str
+    usage: Usage
+    injection_flagged: bool = False
+    saved_prd_id: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+
