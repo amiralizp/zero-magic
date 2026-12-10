@@ -187,6 +187,22 @@ def failed(error: str) -> dict[str, Any]:
     }
 
 
+def percentile(values: list[float], p: float) -> float:
+    """Nearest-rank percentile (0-100). Returns 0.0 for empty input."""
+    if not values:
+        return 0.0
+    if p <= 0:
+        return float(min(values))
+    if p >= 100:
+        return float(max(values))
+    ordered = sorted(values)
+    # nearest-rank: ceil(p/100*n) - 1
+    import math
+
+    rank = max(1, math.ceil((p / 100.0) * len(ordered)))
+    return float(ordered[rank - 1])
+
+
 def aggregate(rows: list[dict[str, Any]]) -> dict[str, float]:
     if not rows:
         return {
@@ -198,10 +214,14 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, float]:
             "scope_rate": 0.0,
             "avg_cards": 0.0,
             "avg_latency_ms": 0.0,
+            "p50_latency_ms": 0.0,
+            "p95_latency_ms": 0.0,
             "total_tokens": 0.0,
             "cost_usd": 0.0,
+            "error_count": 0,
         }
     count = len(rows)
+    latencies = [float(row.get("latency_ms", 0.0)) for row in rows]
     return {
         "cases": count,
         "score": round(sum(row["score"] for row in rows) / count, 2),
@@ -210,13 +230,14 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, float]:
         "coverage": round(sum(row["coverage"] for row in rows) / count, 3),
         "scope_rate": round(sum(row["scope"] for row in rows) / count, 3),
         "avg_cards": round(sum(row["cards"] for row in rows) / count, 2),
-        "avg_latency_ms": round(
-            sum(row.get("latency_ms", 0.0) for row in rows) / count, 2
-        ),
+        "avg_latency_ms": round(sum(latencies) / count, 2),
+        "p50_latency_ms": round(percentile(latencies, 50), 2),
+        "p95_latency_ms": round(percentile(latencies, 95), 2),
         "total_tokens": int(
             sum(row.get("input_tokens", 0) + row.get("output_tokens", 0) for row in rows)
         ),
         "cost_usd": round(sum(row.get("cost_usd", 0.0) for row in rows), 6),
+        "error_count": sum(1 for row in rows if row.get("error")),
     }
 
 
